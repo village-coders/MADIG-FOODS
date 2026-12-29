@@ -14,6 +14,7 @@ import {
   ChevronRight,
   Flame,
   Award,
+  Instagram,
 } from "lucide-react";
 import { api, formatQuantity } from "@/lib/api";
 import { ProductCard } from "@/components/ProductCard";
@@ -415,6 +416,15 @@ export default function HomePage() {
             <Link href="/shop?type=retail" className="hover:text-[#006B38]">
               Retail
             </Link>
+            <a
+              href="https://www.instagram.com/madigfoods_?gwpx=NnppeWxoM3BzYjI4&utm_source=qr"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#E8322E]/10 to-[#006B38]/10 px-3 py-1.5 text-xs font-bold text-[#112218] transition hover:from-[#E8322E] hover:to-[#006B38] hover:text-white"
+            >
+              <Instagram className="h-3.5 w-3.5" />
+              @madigfoods_
+            </a>
             <span>© {new Date().getFullYear()} MADIG FOODS</span>
           </div>
         </div>
