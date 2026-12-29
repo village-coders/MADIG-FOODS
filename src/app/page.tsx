@@ -18,6 +18,7 @@ import {
 import { api, formatQuantity } from "@/lib/api";
 import { ProductCard } from "@/components/ProductCard";
 import { Reveal } from "@/components/Reveal";
+import { HeroSlideShow } from "@/components/HeroSlideShow";
 import type { Product } from "@/types";
 
 const MARQUEE_ITEMS = [
@@ -149,8 +150,8 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Right Dynamic Floating Packaging Collage */}
-          <div className="lg:col-span-6">
+          {/* Right Dynamic Floating Packaging Collage — appears at TOP on mobile */}
+          <div className="order-first lg:order-last lg:col-span-6">
             <div className="relative mx-auto max-w-xl">
               {/* Floating Quality Badge */}
               <div className="animate-float-reverse absolute -top-4 -left-2 z-20 hidden items-center gap-2 rounded-2xl border border-[#DCE8DD] bg-white/95 px-3.5 py-2.5 shadow-lg backdrop-blur-md sm:flex">
@@ -164,7 +165,7 @@ export default function HomePage() {
               </div>
 
               {/* Floating Halal Badge */}
-              <div className="animate-float-slow absolute -right-2 bottom-20 z-20 hidden items-center gap-2 rounded-2xl border border-[#DCE8DD] bg-white/95 px-3.5 py-2.5 shadow-lg backdrop-blur-md sm:flex">
+              <div className="animate-float-slow absolute -right-3 -bottom-4 z-20 hidden items-center gap-2 rounded-2xl border border-[#DCE8DD] bg-white/95 px-3.5 py-2.5 shadow-lg backdrop-blur-md sm:flex">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#006B38]/10 text-[#006B38]">
                   <Award className="h-5 w-5" />
                 </div>
@@ -174,66 +175,9 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="relative rounded-[2.25rem] border border-[#DCE8DD] bg-white/90 p-4 shadow-2xl shadow-[#006B38]/10 backdrop-blur-sm sm:p-5">
-                {/* Brand Plate */}
-                <div className="flex items-center justify-between rounded-2xl bg-[#F8FAF7] px-4 py-3">
-                  <img
-                    src="/images/madig-logo.jpg"
-                    alt="MADIG FOODS Logo"
-                    className="h-9 w-auto object-contain"
-                  />
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#006B38]/10 px-3 py-1 text-[11px] font-bold text-[#006B38]">
-                    <Truck className="h-3.5 w-3.5" />
-                    In Stock Now
-                  </span>
-                </div>
-
-                {/* Animated 3-Card Real Product Showcase */}
-                <div className="mt-4 grid grid-cols-12 gap-3">
-                  <div className="group relative col-span-7 overflow-hidden rounded-2xl bg-[#112218] shadow-md">
-                    <img
-                      src="/images/products/jollof-pepper-mix-hot.jpg"
-                      alt="Jollof Pepper Mix Hot"
-                      className="h-56 w-full object-cover transition-transform duration-700 group-hover:scale-108 sm:h-64"
-                    />
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#112218]/90 via-[#112218]/40 to-transparent p-3.5">
-                      <span className="rounded-full bg-[#E8322E] px-2.5 py-0.5 text-[10px] font-bold text-white uppercase">
-                        Bestseller
-                      </span>
-                      <p className="mt-1 text-sm font-bold text-white">
-                        Jollof Pepper Mix Hot
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="col-span-5 flex flex-col gap-3">
-                    <div className="group relative flex-1 overflow-hidden rounded-2xl bg-[#112218] shadow-md">
-                      <img
-                        src="/images/products/white-corn-pap.jpg"
-                        alt="White Corn Pap"
-                        className="h-26 w-full object-cover transition-transform duration-700 group-hover:scale-110 sm:h-30"
-                      />
-                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#112218]/85 to-transparent p-2.5">
-                        <p className="text-[11px] font-bold text-white">
-                          White Corn Pap
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="group relative flex-1 overflow-hidden rounded-2xl bg-[#112218] shadow-md">
-                      <img
-                        src="/images/products/dry-mango-flakes.jpg"
-                        alt="Dry Mango Flakes"
-                        className="h-26 w-full object-cover transition-transform duration-700 group-hover:scale-110 sm:h-30"
-                      />
-                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#112218]/85 to-transparent p-2.5">
-                        <p className="text-[11px] font-bold text-white">
-                          Dry Mango Flakes
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+              <div className="relative rounded-[2.25rem] border border-[#DCE8DD] bg-white/90 p-3.5 shadow-2xl shadow-[#006B38]/10 backdrop-blur-sm sm:p-4">
+                {/* Full-width Product Slider — top on mobile, right side on desktop */}
+                <HeroSlideShow />
 
                 {/* Instant Pay Link Highlight */}
                 <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-[#006B38] to-[#00522A] p-4 text-white shadow-md">
