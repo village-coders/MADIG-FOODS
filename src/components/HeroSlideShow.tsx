@@ -76,7 +76,7 @@ export function HeroSlideShow({ slides = HERO_SLIDES }: { slides?: HeroSlide[] }
 
   return (
     <div
-      className="group relative h-60 w-full overflow-hidden rounded-2xl bg-[#112218] shadow-md sm:h-72 lg:h-80"
+      className="group relative h-72 w-full overflow-hidden rounded-2xl bg-[#112218] shadow-md sm:h-88 lg:h-96"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={(e) => {
