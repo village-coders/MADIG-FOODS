@@ -262,11 +262,13 @@ export default function AdminDashboardPage() {
       {/* DESKTOP SIDEBAR */}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-[#DCE8DD] bg-white lg:flex">
         <div className="flex items-center justify-between border-b border-[#E4ECE5] px-5 py-4">
-          <img
-            src="/images/madig-logo.jpg"
-            alt="MADIG FOODS"
-            className="h-9 w-auto object-contain"
-          />
+          <Link href="/" title="Back to Landing Page" className="transition hover:opacity-85">
+            <img
+              src="/images/madig-logo.jpg"
+              alt="MADIG FOODS"
+              className="h-9 w-auto object-contain"
+            />
+          </Link>
           <span
             className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
               isOnline
@@ -368,11 +370,13 @@ export default function AdminDashboardPage() {
         <header className="sticky top-0 z-30 border-b border-[#DCE8DD] bg-white/95 backdrop-blur-md pt-safe">
           <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex items-center gap-2.5">
-              <img
-                src="/images/madig-logo.jpg"
-                alt="MADIG FOODS"
-                className="h-8 w-auto object-contain lg:hidden"
-              />
+              <Link href="/" title="Back to Landing Page" className="lg:hidden transition hover:opacity-85">
+                <img
+                  src="/images/madig-logo.jpg"
+                  alt="MADIG FOODS"
+                  className="h-8 w-auto object-contain"
+                />
+              </Link>
               <div className="hidden lg:block">
                 <h1 className="text-base font-extrabold text-[#112218] capitalize">
                   {activeTab === "links" ? "Customer Sales Links" : activeTab}

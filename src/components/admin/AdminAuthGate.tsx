@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { ShieldCheck, Lock, Mail, Loader2, AlertCircle } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
@@ -28,11 +29,13 @@ export function AdminAuthGate() {
     <div className="mx-auto flex min-h-[75vh] max-w-md flex-col justify-center px-4 py-10">
       <div className="rounded-[2rem] border border-[#DCE8DD] bg-white p-6 shadow-xl shadow-[#006B38]/6 sm:p-8">
         <div className="flex flex-col items-center text-center">
-          <img
-            src="/images/madig-logo.jpg"
-            alt="MADIG FOODS"
-            className="h-11 w-auto object-contain"
-          />
+          <Link href="/" title="Back to Landing Page" className="transition hover:opacity-85">
+            <img
+              src="/images/madig-logo.jpg"
+              alt="MADIG FOODS"
+              className="h-11 w-auto object-contain"
+            />
+          </Link>
           <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#006B38]/10 px-3 py-1 text-xs font-bold text-[#006B38]">
             <ShieldCheck className="h-3.5 w-3.5" />
             Authorized Staff Only
