@@ -8,9 +8,17 @@ export interface HeroSlide {
   title: string;
   badge: string;
   image: string;
+  hideOverlay?: boolean;
 }
 
 export const HERO_SLIDES: HeroSlide[] = [
+  {
+    id: "featured-white-corn-pap",
+    title: "My Go-To White Corn Pap!",
+    badge: "Featured",
+    image: "/images/hero-white-corn-pap-featured.jpg",
+    hideOverlay: true,
+  },
   {
     id: "jollof-pepper-mix-hot",
     title: "Jollof Pepper Mix Hot",
@@ -68,7 +76,7 @@ export function HeroSlideShow({ slides = HERO_SLIDES }: { slides?: HeroSlide[] }
 
   return (
     <div
-      className="group relative h-72 w-full overflow-hidden rounded-2xl bg-[#112218] shadow-md sm:h-96"
+      className="group relative aspect-square w-full overflow-hidden rounded-2xl bg-[#112218] shadow-md sm:aspect-[4/4]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={(e) => {
@@ -98,12 +106,14 @@ export function HeroSlideShow({ slides = HERO_SLIDES }: { slides?: HeroSlide[] }
               alt={slide.title}
               className="h-full w-full object-cover"
             />
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#112218]/90 via-[#112218]/40 to-transparent p-3.5">
-              <span className="inline-block rounded-full bg-[#006B38] px-2.5 py-0.5 text-[10px] font-bold text-white uppercase">
-                {slide.badge}
-              </span>
-              <p className="mt-1 text-sm font-bold text-white">{slide.title}</p>
-            </div>
+            {!slide.hideOverlay && (
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#112218]/90 via-[#112218]/40 to-transparent p-3.5">
+                <span className="inline-block rounded-full bg-[#006B38] px-2.5 py-0.5 text-[10px] font-bold text-white uppercase">
+                  {slide.badge}
+                </span>
+                <p className="mt-1 text-sm font-bold text-white">{slide.title}</p>
+              </div>
+            )}
           </div>
         ))}
       </div>
