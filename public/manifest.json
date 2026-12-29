@@ -1,0 +1,50 @@
+{
+  "id": "madig-foods-pwa",
+  "name": "MADIG FOODS — Where Quality meets Flavour",
+  "short_name": "MADIG FOODS",
+  "description": "Wholesale packs & retail food distribution by MADIG FOODS. Live shipment inventory and instant card checkout.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F8FAF7",
+  "theme_color": "#006B38",
+  "orientation": "portrait-primary",
+  "categories": ["food", "shopping", "business"],
+  "icons": [
+    {
+      "src": "/images/madig-logo.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "/images/madig-logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Admin Inventory",
+      "short_name": "Admin",
+      "description": "Manage shipments, stock quantities & sales links",
+      "url": "/admin",
+      "icons": [{ "src": "/images/madig-logo.jpg", "sizes": "192x192" }]
+    },
+    {
+      "name": "Wholesale Packs",
+      "short_name": "Wholesale",
+      "description": "Browse sealed wholesale packs",
+      "url": "/shop?type=wholesale",
+      "icons": [{ "src": "/images/madig-logo.jpg", "sizes": "192x192" }]
+    },
+    {
+      "name": "Storefront",
+      "short_name": "Shop",
+      "description": "Browse all MADIG FOODS products",
+      "url": "/shop",
+      "icons": [{ "src": "/images/madig-logo.jpg", "sizes": "192x192" }]
+    }
+  ]
+}

@@ -1,0 +1,136 @@
+export type ProductType = "wholesale" | "retail";
+export type UserRole = "superadmin" | "admin" | "staff";
+export type QuantityUpdateSource =
+  | "initial_shipment"
+  | "admin_edit"
+  | "storefront_sale"
+  | "sales_link_sale";
+
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+}
+
+export interface QuantityHistoryEntry {
+  _id?: string;
+  previousQuantity: number;
+  newQuantity: number;
+  delta: number;
+  updatedByName: string;
+  updatedById?: string;
+  source: QuantityUpdateSource;
+  note?: string;
+  createdAt: string;
+}
+
+export interface Product {
+  _id: string;
+  id?: string;
+  name: string;
+  description: string;
+  category: string;
+  sku: string;
+  shipmentBatch: string;
+  price: number;
+  imageUrl: string;
+  type: ProductType;
+  quantity: number;
+  formattedQuantity?: string;
+  unitsPerPack?: number;
+  isActive: boolean;
+  createdByName: string;
+  lastUpdatedByName: string;
+  lastUpdatedAt: string;
+  quantityHistory: QuantityHistoryEntry[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SalesLink {
+  _id: string;
+  token: string;
+  productId: Product | string;
+  createdByName: string;
+  customPrice?: number;
+  maxQuantity?: number;
+  note?: string;
+  expiresAt?: string;
+  isActive: boolean;
+  viewsCount: number;
+  ordersCount: number;
+  totalUnitsSold: number;
+  shareUrl?: string;
+  createdAt: string;
+}
+
+export interface PublicSalesLinkPayload {
+  salesLink: {
+    id: string;
+    token: string;
+    note?: string;
+    customPrice?: number;
+    maxQuantity?: number;
+    expiresAt?: string;
+    createdByName: string;
+  };
+  product: {
+    id: string;
+    name: string;
+    description: string;
+    category: string;
+    sku: string;
+    imageUrl: string;
+    type: ProductType;
+    price: number;
+    originalPrice: number;
+    quantity: number;
+    formattedQuantity: string;
+    unitsPerPack?: number;
+    maxOrderableQuantity: number;
+  };
+}
+
+export interface OrderItem {
+  productId: string;
+  productName: string;
+  productImage: string;
+  type: ProductType;
+  unitPrice: number;
+  quantity: number;
+  lineTotal: number;
+}
+
+export interface Order {
+  _id: string;
+  orderNumber: string;
+  customerEmail: string;
+  customerName?: string;
+  customerPhone?: string;
+  deliveryAddress?: string;
+  source: "storefront" | "sales_link";
+  salesLinkToken?: string;
+  items: OrderItem[];
+  subtotal: number;
+  totalAmount: number;
+  currency: string;
+  paymentProvider: "paypal";
+  paypalOrderId: string;
+  paypalCaptureId?: string;
+  paymentStatus: "pending" | "paid" | "failed" | "refunded";
+  fulfillmentStatus: "new" | "processing" | "shipped" | "delivered";
+  createdAt: string;
+}
+
+export interface PayPalConfig {
+  configured: boolean;
+  clientId: string | null;
+  currency: string;
+  mode: "sandbox" | "live" | "demo";
+}
+
+export interface CartItem {
+  product: Product;
+  quantity: number;
+}
