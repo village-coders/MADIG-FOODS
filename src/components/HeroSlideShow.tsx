@@ -76,7 +76,7 @@ export function HeroSlideShow({ slides = HERO_SLIDES }: { slides?: HeroSlide[] }
 
   return (
     <div
-      className="group relative aspect-square w-full overflow-hidden rounded-2xl bg-[#112218] shadow-md sm:aspect-[4/4]"
+      className="group relative h-60 w-full overflow-hidden rounded-2xl bg-[#112218] shadow-md sm:h-72 lg:h-80"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={(e) => {
@@ -104,7 +104,7 @@ export function HeroSlideShow({ slides = HERO_SLIDES }: { slides?: HeroSlide[] }
             <img
               src={slide.image}
               alt={slide.title}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover object-top"
             />
             {!slide.hideOverlay && (
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#112218]/90 via-[#112218]/40 to-transparent p-3.5">
