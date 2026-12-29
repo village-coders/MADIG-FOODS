@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Store, ShoppingBag, Package, Instagram } from "lucide-react";
+import { Home, Store, ShoppingBag, Package, Instagram, Facebook } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { CartDrawer } from "./CartDrawer";
 
@@ -78,6 +78,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className="flex h-10 w-10 items-center justify-center rounded-full border border-[#DCE8DD] bg-[#F8FAF7] text-[#112218] transition hover:border-[#E8322E] hover:text-[#E8322E]"
             >
               <Instagram className="h-4 w-4" />
+            </a>
+            <a
+              href="https://www.facebook.com/share/1HVdeavGrJ/?mibextid=wwXIfr"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Follow MADIG FOODS on Facebook"
+              title="Follow MADIG FOODS on Facebook"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-[#DCE8DD] bg-[#F8FAF7] text-[#112218] transition hover:border-[#1877F2] hover:text-[#1877F2]"
+            >
+              <Facebook className="h-4 w-4" />
             </a>
             <button
               type="button"

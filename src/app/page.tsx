@@ -15,6 +15,7 @@ import {
   Flame,
   Award,
   Instagram,
+  Facebook,
 } from "lucide-react";
 import { api, formatQuantity } from "@/lib/api";
 import { ProductCard } from "@/components/ProductCard";
@@ -424,6 +425,15 @@ export default function HomePage() {
             >
               <Instagram className="h-3.5 w-3.5" />
               @madigfoods_
+            </a>
+            <a
+              href="https://www.facebook.com/share/1HVdeavGrJ/?mibextid=wwXIfr"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#1877F2]/10 px-3 py-1.5 text-xs font-bold text-[#112218] transition hover:bg-[#1877F2] hover:text-white"
+            >
+              <Facebook className="h-3.5 w-3.5" />
+              Facebook
             </a>
             <span>© {new Date().getFullYear()} MADIG FOODS</span>
           </div>
