@@ -140,6 +140,11 @@ function CustomerAccountInner() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
       {/* Header Welcome Card */}
+      {push.error && (
+        <div className="mb-4 rounded-2xl border border-[#E8322E]/30 bg-[#E8322E]/5 px-4 py-3 text-xs font-semibold text-[#B81D1A]">
+          {push.error}
+        </div>
+      )}
       <div className="flex flex-col gap-4 rounded-3xl border border-[#DCE8DD] bg-white p-5 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3.5">
           <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl bg-[#006B38] text-base font-extrabold text-white shadow-xs">

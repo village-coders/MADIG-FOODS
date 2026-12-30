@@ -39,36 +39,46 @@ export function usePushNotifications(options: UsePushOptions) {
 
     if (!isSupported) return;
 
-    navigator.serviceWorker.ready
+    navigator.serviceWorker
+      .register("/sw.js")
+      .then(() => navigator.serviceWorker.ready)
       .then((reg) => reg.pushManager.getSubscription())
-      .then((sub) => setSubscribed(Boolean(sub)))
+      .then((sub) => {
+        setSubscribed(Boolean(sub && Notification.permission === "granted"));
+      })
       .catch(() => setSubscribed(false));
   }, []);
 
   const subscribe = useCallback(async () => {
     if (!supported) {
       setError("Push notifications are not supported on this browser.");
-      return;
+      return false;
     }
     setLoading(true);
     setError(null);
     try {
       const perm = await Notification.requestPermission();
       if (perm !== "granted") {
-        setError("Notification permission was denied in browser settings.");
-        return;
+        setError(
+          "Notification permission was blocked. Please allow notifications in your browser/app settings."
+        );
+        return false;
       }
 
+      await navigator.serviceWorker.register("/sw.js");
       const registration = await navigator.serviceWorker.ready;
       const { publicKey } = await api.getVapidPublicKey();
 
-      let sub = await registration.pushManager.getSubscription();
-      if (!sub) {
-        sub = await registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(publicKey),
-        });
+      // Always clear any stale subscription first so VAPID keys match the server 100%
+      const existingSub = await registration.pushManager.getSubscription();
+      if (existingSub) {
+        await existingSub.unsubscribe().catch(() => undefined);
       }
+
+      const sub = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(publicKey),
+      });
 
       const json = sub.toJSON();
       if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
@@ -99,10 +109,12 @@ export function usePushNotifications(options: UsePushOptions) {
       );
 
       setSubscribed(true);
+      return true;
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to enable push notifications."
       );
+      return false;
     } finally {
       setLoading(false);
     }

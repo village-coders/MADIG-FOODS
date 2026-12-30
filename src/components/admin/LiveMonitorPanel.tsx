@@ -30,8 +30,8 @@ export function LiveMonitorPanel({ token }: LiveMonitorPanelProps) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [visitorFilter, setVisitorFilter] = useState<"all" | "online" | "installed">("all");
 
-  // Push broadcast form
-  const [target, setTarget] = useState<"customers" | "admins" | "all">("customers");
+  // Push broadcast form (defaults to "all" so broadcasts reach both clients & admins)
+  const [target, setTarget] = useState<"customers" | "admins" | "all">("all");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [url, setUrl] = useState("/shop");
@@ -324,9 +324,9 @@ export function LiveMonitorPanel({ token }: LiveMonitorPanelProps) {
           <div className="grid grid-cols-3 gap-2">
             {(
               [
+                { id: "all", label: `Everyone (${subStats.customerSubscribers + subStats.adminSubscribers})` },
                 { id: "customers", label: `Clients (${subStats.customerSubscribers})` },
                 { id: "admins", label: `Admins (${subStats.adminSubscribers})` },
-                { id: "all", label: "Everyone" },
               ] as const
             ).map((opt) => (
               <button

@@ -512,6 +512,13 @@ export default function AdminDashboardPage() {
             </div>
           </div>
 
+          {/* Push notification error banner if browser blocked or failed */}
+          {adminPush.error && (
+            <div className="border-t border-[#E8322E]/25 bg-[#E8322E]/5 px-4 py-2 text-xs font-semibold text-[#B81D1A]">
+              {adminPush.error}
+            </div>
+          )}
+
           {/* iOS Add to Home Screen helper banner */}
           {showIosInstallTip && (
             <div className="border-t border-[#DCE8DD] bg-[#006B38]/8 px-4 py-2.5 text-xs text-[#112218]">
