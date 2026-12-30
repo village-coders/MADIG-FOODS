@@ -21,6 +21,7 @@ import { api, formatQuantity } from "@/lib/api";
 import { ProductCard } from "@/components/ProductCard";
 import { Reveal } from "@/components/Reveal";
 import { HeroSlideShow } from "@/components/HeroSlideShow";
+import { InstallAppPrompt } from "@/components/InstallAppPrompt";
 import type { Product } from "@/types";
 
 const MARQUEE_ITEMS = [
@@ -439,6 +440,9 @@ export default function HomePage() {
           </div>
         </div>
       </footer>
+
+      {/* Floating PWA App Download Prompt */}
+      <InstallAppPrompt />
     </div>
   );
 }
