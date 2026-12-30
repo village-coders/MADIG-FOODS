@@ -15,18 +15,16 @@ import {
   UserCheck,
   Loader2,
   AlertCircle,
-  Trash2,
 } from "lucide-react";
 import { api, formatRelativeTime } from "@/lib/api";
 import { Pagination, paginateItems } from "@/components/Pagination";
-import type { LiveAnalyticsPayload, UserRole } from "@/types";
+import type { LiveAnalyticsPayload } from "@/types";
 
 interface LiveMonitorPanelProps {
   token: string;
-  userRole: UserRole;
 }
 
-export function LiveMonitorPanel({ token, userRole }: LiveMonitorPanelProps) {
+export function LiveMonitorPanel({ token }: LiveMonitorPanelProps) {
   const [data, setData] = useState<LiveAnalyticsPayload | null>(null);
   const [subStats, setSubStats] = useState({ customerSubscribers: 0, adminSubscribers: 0 });
   const [loading, setLoading] = useState(true);
@@ -34,7 +32,6 @@ export function LiveMonitorPanel({ token, userRole }: LiveMonitorPanelProps) {
   const [visitorFilter, setVisitorFilter] = useState<"all" | "online" | "installed">("all");
   const [visitorsPage, setVisitorsPage] = useState(1);
   const [activityPage, setActivityPage] = useState(1);
-  const [clearingLogs, setClearingLogs] = useState(false);
 
   // Push broadcast form (defaults to "all" so broadcasts reach both clients & admins)
   const [target, setTarget] = useState<"customers" | "admins" | "all">("all");
@@ -97,27 +94,6 @@ export function LiveMonitorPanel({ token, userRole }: LiveMonitorPanelProps) {
     } finally {
       setSending(false);
     }
-  };
-
-  const handleClearAllLogs = async () => {
-    if (!confirm("Delete all current admin audit logs?")) return;
-    setClearingLogs(true);
-    try {
-      await api.clearActivityLogs(token);
-      setData((prev) => (prev ? { ...prev, recentActivity: [] } : prev));
-      setActivityPage(1);
-    } finally {
-      setClearingLogs(false);
-    }
-  };
-
-  const handleDeleteOneLog = async (id: string) => {
-    await api.deleteActivityLog(token, id);
-    setData((prev) =>
-      prev
-        ? { ...prev, recentActivity: prev.recentActivity.filter((a) => a._id !== id) }
-        : prev
-    );
   };
 
   const renderDeviceIcon = (type: "mobile" | "tablet" | "desktop") => {
@@ -421,31 +397,18 @@ export function LiveMonitorPanel({ token, userRole }: LiveMonitorPanelProps) {
           </button>
         </form>
 
-        {/* Admin Action Audit Log (with Admin-Only Clear/Delete) */}
+        {/* Immutable Admin Action Audit Log */}
         <div className="rounded-3xl border border-[#DCE8DD] bg-white p-5 shadow-2xs">
-          <div className="flex items-center justify-between gap-2 border-b border-[#E4ECE5] pb-3">
-            <div className="flex items-center gap-2">
-              <Activity className="h-5 w-5 text-[#006B38]" />
-              <div>
-                <h3 className="text-sm font-bold text-[#112218]">
-                  Admin Action Audit Log
-                </h3>
-                <p className="text-[11px] text-[#52665A]">
-                  Every action taken across inventory, orders, links &amp; slides
-                </p>
-              </div>
+          <div className="flex items-center gap-2 border-b border-[#E4ECE5] pb-3">
+            <Activity className="h-5 w-5 text-[#006B38]" />
+            <div>
+              <h3 className="text-sm font-bold text-[#112218]">
+                Admin Action Audit Log
+              </h3>
+              <p className="text-[11px] text-[#52665A]">
+                Tamper-proof record of every staff action across the platform
+              </p>
             </div>
-            {userRole === "admin" && (data?.recentActivity.length ?? 0) > 0 && (
-              <button
-                type="button"
-                disabled={clearingLogs}
-                onClick={() => void handleClearAllLogs()}
-                className="flex h-8 shrink-0 items-center gap-1 rounded-xl border border-[#E8322E]/30 bg-[#E8322E]/5 px-2.5 text-[11px] font-bold text-[#B81D1A] transition hover:bg-[#E8322E]/10 disabled:opacity-50"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                {clearingLogs ? "Clearing..." : "Clear Logs"}
-              </button>
-            )}
           </div>
 
           <div className="mt-3 space-y-2">
@@ -467,21 +430,9 @@ export function LiveMonitorPanel({ token, userRole }: LiveMonitorPanelProps) {
                       </p>
                       <p className="mt-0.5 text-[11px] text-[#52665A]">{act.summary}</p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span className="text-[10px] text-[#52665A]">
-                        {formatRelativeTime(act.createdAt)}
-                      </span>
-                      {userRole === "admin" && (
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteOneLog(act._id)}
-                          aria-label="Delete log entry"
-                          className="rounded-lg p-1 text-[#52665A] hover:bg-red-50 hover:text-[#E8322E]"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </div>
+                    <span className="shrink-0 text-[10px] text-[#52665A]">
+                      {formatRelativeTime(act.createdAt)}
+                    </span>
                   </div>
                 ))}
                 <Pagination

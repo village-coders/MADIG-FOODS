@@ -1352,9 +1352,7 @@ export default function AdminDashboardPage() {
           )}
 
           {/* TAB 5: LIVE MONITOR & PUSH NOTIFICATIONS */}
-          {activeTab === "live" && (
-            <LiveMonitorPanel token={token} userRole={user.role} />
-          )}
+          {activeTab === "live" && <LiveMonitorPanel token={token} />}
 
           {/* TAB 4: STAFF MANAGEMENT */}
           {activeTab === "staff" && (
