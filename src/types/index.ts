@@ -1,5 +1,5 @@
 export type ProductType = "wholesale" | "retail";
-export type UserRole = "superadmin" | "admin" | "staff";
+export type UserRole = "admin" | "staff";
 export type QuantityUpdateSource =
   | "initial_shipment"
   | "admin_edit"
