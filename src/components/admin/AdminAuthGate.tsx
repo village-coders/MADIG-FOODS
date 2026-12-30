@@ -58,16 +58,16 @@ export function AdminAuthGate() {
         <form onSubmit={handleSubmit} className="mt-6 space-y-3.5">
           <div>
             <label className="mb-1 block text-xs font-semibold text-[#52665A]">
-              Staff Email
+              Staff Name or Email
             </label>
             <div className="relative">
               <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#52665A]" />
               <input
-                type="email"
+                type="text"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@madigfoods.com"
+                placeholder="e.g. Lara or lara@madigfoods.com"
                 className="h-11 w-full rounded-xl border border-[#D8E5DA] bg-[#F8FAF7] pr-3.5 pl-10 text-sm outline-none focus:border-[#006B38] focus:bg-white focus:ring-2 focus:ring-[#006B38]/15"
               />
             </div>
