@@ -37,6 +37,7 @@ import {
   BellOff,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { CURRENCY_OPTIONS, useCurrency } from "@/context/CurrencyContext";
 import { usePwa } from "@/components/PwaManager";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import {
@@ -53,7 +54,14 @@ import { AddStaffModal } from "@/components/admin/AddStaffModal";
 import { SlideFormModal } from "@/components/admin/SlideFormModal";
 import { LiveMonitorPanel } from "@/components/admin/LiveMonitorPanel";
 import { Pagination, paginateItems } from "@/components/Pagination";
-import type { AdminUser, HeroSlideItem, Order, Product, SalesLink } from "@/types";
+import type {
+  AdminUser,
+  HeroSlideItem,
+  Order,
+  Product,
+  SalesLink,
+  SupportedCurrency,
+} from "@/types";
 
 type AdminTab = "inventory" | "links" | "orders" | "slides" | "live" | "staff";
 type InventoryFilter = "all" | "wholesale" | "retail" | "low" | "out";
@@ -61,6 +69,7 @@ type OrderFilter = "all" | "new" | "processing" | "shipped" | "delivered";
 
 export default function AdminDashboardPage() {
   const { user, token, loading: authLoading, logout } = useAuth();
+  const { currency, updating: updatingCurrency, updateCurrency } = useCurrency();
   const { canInstall, isInstalled, isIos, isOnline, promptInstall } = usePwa();
   const adminPush = usePushNotifications({
     audience: "admin",
@@ -442,6 +451,23 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="flex items-center gap-2">
+              <select
+                aria-label="Store Currency"
+                title="Change Store Currency"
+                disabled={updatingCurrency}
+                value={currency}
+                onChange={(e) =>
+                  void updateCurrency(token, e.target.value as SupportedCurrency)
+                }
+                className="h-10 rounded-xl border border-[#DCE8DD] bg-[#F8FAF7] px-2.5 text-xs font-extrabold text-[#006B38] outline-none transition hover:border-[#006B38] focus:border-[#006B38] disabled:opacity-60"
+              >
+                {CURRENCY_OPTIONS.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.symbol} {c.code}
+                  </option>
+                ))}
+              </select>
+
               {!isOnline && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-800">
                   <WifiOff className="h-3.5 w-3.5" />

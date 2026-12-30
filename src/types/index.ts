@@ -1,5 +1,6 @@
 export type ProductType = "wholesale" | "retail";
 export type UserRole = "admin" | "staff";
+export type SupportedCurrency = "GBP" | "USD" | "EUR" | "CAD" | "NGN";
 export type QuantityUpdateSource =
   | "initial_shipment"
   | "admin_edit"

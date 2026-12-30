@@ -10,6 +10,7 @@ import type {
   ProductType,
   PublicSalesLinkPayload,
   SalesLink,
+  SupportedCurrency,
 } from "@/types";
 
 export const API_URL =
@@ -32,10 +33,30 @@ export function formatUnitLabel(type: ProductType, plural = false): string {
   return plural ? "units" : "unit";
 }
 
-export function formatPrice(amount: number, currency = "USD"): string {
-  return new Intl.NumberFormat("en-US", {
+let activeStoreCurrency: SupportedCurrency = "GBP";
+
+export function setActiveStoreCurrency(currency: SupportedCurrency) {
+  activeStoreCurrency = currency;
+}
+
+export function getActiveStoreCurrency(): SupportedCurrency {
+  return activeStoreCurrency;
+}
+
+const CURRENCY_LOCALES: Record<string, string> = {
+  GBP: "en-GB",
+  USD: "en-US",
+  EUR: "en-IE",
+  CAD: "en-CA",
+  NGN: "en-NG",
+};
+
+export function formatPrice(amount: number, currency?: string): string {
+  const code = currency || activeStoreCurrency || "GBP";
+  const locale = CURRENCY_LOCALES[code] || "en-GB";
+  return new Intl.NumberFormat(locale, {
     style: "currency",
-    currency,
+    currency: code,
     minimumFractionDigits: 2,
   }).format(amount);
 }
@@ -566,6 +587,34 @@ export const api = {
       sent: number;
       failed: number;
       message: string;
+    }>(res);
+  },
+
+  // Store Settings (Currency)
+  async getStoreSettings() {
+    const res = await fetch(`${API_URL}/settings`, { cache: "no-store" });
+    return handleResponse<{
+      success: boolean;
+      currency: SupportedCurrency;
+      updatedByName?: string;
+      updatedAt?: string;
+    }>(res);
+  },
+
+  async updateStoreCurrency(token: string, currency: SupportedCurrency) {
+    const res = await fetch(`${API_URL}/settings/currency`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        ...getAuthHeaders(token),
+      },
+      body: JSON.stringify({ currency }),
+    });
+    return handleResponse<{
+      success: boolean;
+      currency: SupportedCurrency;
+      updatedByName?: string;
+      updatedAt?: string;
     }>(res);
   },
 };

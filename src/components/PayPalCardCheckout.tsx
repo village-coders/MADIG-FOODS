@@ -48,7 +48,7 @@ export function PayPalCardCheckout({
         setConfig({
           configured: res.configured,
           clientId: res.clientId || process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID || null,
-          currency: res.currency || "USD",
+          currency: res.currency || "GBP",
           mode: res.mode,
         });
       })
@@ -56,7 +56,7 @@ export function PayPalCardCheckout({
         setConfig({
           configured: false,
           clientId: null,
-          currency: "USD",
+          currency: "GBP",
           mode: "demo",
         });
       })
@@ -284,7 +284,7 @@ export function PayPalCardCheckout({
             ) : (
               <>
                 <Lock className="h-4 w-4" />
-                Pay {formatPrice(amount, config?.currency || "USD")} with Card
+                Pay {formatPrice(amount, config?.currency || "GBP")} with Card
               </>
             )}
           </button>

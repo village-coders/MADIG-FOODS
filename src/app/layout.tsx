@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans, Fraunces } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import { CustomerAuthProvider } from "@/context/CustomerAuthContext";
+import { CurrencyProvider } from "@/context/CurrencyContext";
 import { CartProvider } from "@/context/CartContext";
 import { PwaProvider } from "@/components/PwaManager";
 import { VisitorTracker } from "@/components/VisitorTracker";
@@ -54,15 +55,17 @@ export default function RootLayout({
     <html lang="en" className={`${jakarta.variable} ${fraunces.variable}`}>
       <body className="min-h-screen antialiased selection:bg-[#006B38]/15 selection:text-[#006B38]">
         <PwaProvider>
-          <AuthProvider>
-            <CustomerAuthProvider>
-              <CartProvider>
-                <VisitorTracker />
-                <NotificationAutoPrompt />
-                <AppShell>{children}</AppShell>
-              </CartProvider>
-            </CustomerAuthProvider>
-          </AuthProvider>
+          <CurrencyProvider>
+            <AuthProvider>
+              <CustomerAuthProvider>
+                <CartProvider>
+                  <VisitorTracker />
+                  <NotificationAutoPrompt />
+                  <AppShell>{children}</AppShell>
+                </CartProvider>
+              </CustomerAuthProvider>
+            </AuthProvider>
+          </CurrencyProvider>
         </PwaProvider>
       </body>
     </html>
