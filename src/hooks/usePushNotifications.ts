@@ -1,0 +1,133 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { api } from "@/lib/api";
+
+function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = window.atob(base64);
+  const buffer = new ArrayBuffer(rawData.length);
+  const outputArray = new Uint8Array(buffer);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+interface UsePushOptions {
+  audience: "customer" | "admin";
+  customerEmail?: string;
+  customerId?: string;
+  adminUserId?: string;
+  adminName?: string;
+}
+
+export function usePushNotifications(options: UsePushOptions) {
+  const [supported, setSupported] = useState(false);
+  const [subscribed, setSubscribed] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const isSupported =
+      typeof window !== "undefined" &&
+      "serviceWorker" in navigator &&
+      "PushManager" in window &&
+      "Notification" in window;
+    setSupported(isSupported);
+
+    if (!isSupported) return;
+
+    navigator.serviceWorker.ready
+      .then((reg) => reg.pushManager.getSubscription())
+      .then((sub) => setSubscribed(Boolean(sub)))
+      .catch(() => setSubscribed(false));
+  }, []);
+
+  const subscribe = useCallback(async () => {
+    if (!supported) {
+      setError("Push notifications are not supported on this browser.");
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") {
+        setError("Notification permission was denied in browser settings.");
+        return;
+      }
+
+      const registration = await navigator.serviceWorker.ready;
+      const { publicKey } = await api.getVapidPublicKey();
+
+      let sub = await registration.pushManager.getSubscription();
+      if (!sub) {
+        sub = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(publicKey),
+        });
+      }
+
+      const json = sub.toJSON();
+      if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
+        throw new Error("Could not read browser push subscription keys.");
+      }
+
+      await api.subscribePush({
+        subscription: {
+          endpoint: json.endpoint,
+          keys: {
+            p256dh: json.keys.p256dh,
+            auth: json.keys.auth,
+          },
+        },
+        audience: options.audience,
+        customerEmail: options.customerEmail,
+        customerId: options.customerId,
+        adminUserId: options.adminUserId,
+        adminName: options.adminName,
+      });
+
+      setSubscribed(true);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to enable push notifications."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [
+    supported,
+    options.audience,
+    options.customerEmail,
+    options.customerId,
+    options.adminUserId,
+    options.adminName,
+  ]);
+
+  const unsubscribe = useCallback(async () => {
+    if (!supported) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const sub = await registration.pushManager.getSubscription();
+      if (sub) {
+        const endpoint = sub.endpoint;
+        await sub.unsubscribe();
+        await api.unsubscribePush(endpoint).catch(() => undefined);
+      }
+      setSubscribed(false);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to disable push notifications."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [supported]);
+
+  return { supported, subscribed, loading, error, subscribe, unsubscribe };
+}

@@ -31,9 +31,14 @@ import {
   WifiOff,
   Store,
   Smartphone,
+  Image as ImageIcon,
+  Activity,
+  Bell,
+  BellOff,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { usePwa } from "@/components/PwaManager";
+import { usePushNotifications } from "@/hooks/usePushNotifications";
 import {
   api,
   formatPrice,
@@ -45,15 +50,22 @@ import { ProductFormModal } from "@/components/admin/ProductFormModal";
 import { QuantityModal } from "@/components/admin/QuantityModal";
 import { SalesLinkModal } from "@/components/admin/SalesLinkModal";
 import { AddStaffModal } from "@/components/admin/AddStaffModal";
-import type { AdminUser, Order, Product, SalesLink } from "@/types";
+import { SlideFormModal } from "@/components/admin/SlideFormModal";
+import { LiveMonitorPanel } from "@/components/admin/LiveMonitorPanel";
+import type { AdminUser, HeroSlideItem, Order, Product, SalesLink } from "@/types";
 
-type AdminTab = "inventory" | "links" | "orders" | "staff";
+type AdminTab = "inventory" | "links" | "orders" | "slides" | "live" | "staff";
 type InventoryFilter = "all" | "wholesale" | "retail" | "low" | "out";
 type OrderFilter = "all" | "new" | "processing" | "shipped" | "delivered";
 
 export default function AdminDashboardPage() {
   const { user, token, loading: authLoading, logout } = useAuth();
   const { canInstall, isInstalled, isIos, isOnline, promptInstall } = usePwa();
+  const adminPush = usePushNotifications({
+    audience: "admin",
+    adminUserId: user?.id,
+    adminName: user?.name,
+  });
 
   const [activeTab, setActiveTab] = useState<AdminTab>("inventory");
   const [viewMode, setViewMode] = useState<"table" | "cards">("table");
@@ -62,6 +74,7 @@ export default function AdminDashboardPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [salesLinks, setSalesLinks] = useState<SalesLink[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [slides, setSlides] = useState<HeroSlideItem[]>([]);
   const [staffList, setStaffList] = useState<Array<AdminUser & { createdAt: string }>>([]);
   const [totalRevenue, setTotalRevenue] = useState(0);
   const [loadingData, setLoadingData] = useState(false);
@@ -78,22 +91,26 @@ export default function AdminDashboardPage() {
   const [qtyModalProduct, setQtyModalProduct] = useState<Product | null>(null);
   const [linkModalProduct, setLinkModalProduct] = useState<Product | null>(null);
   const [addStaffModalOpen, setAddStaffModalOpen] = useState(false);
+  const [slideModalOpen, setSlideModalOpen] = useState(false);
+  const [editingSlide, setEditingSlide] = useState<HeroSlideItem | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
     if (!token) return;
     setLoadingData(true);
     try {
-      const [prodRes, linkRes, orderRes, staffRes] = await Promise.all([
+      const [prodRes, linkRes, orderRes, staffRes, slideRes] = await Promise.all([
         api.getProducts({ includeInactive: true }),
         api.getSalesLinks(token),
         api.getOrders(token),
         api.getStaff(token),
+        api.getSlides(true),
       ]);
       setProducts(prodRes.products);
       setSalesLinks(linkRes.salesLinks);
       setOrders(orderRes.orders);
       setStaffList(staffRes.staff);
+      setSlides(slideRes.slides);
       setTotalRevenue(orderRes.summary.totalRevenue);
     } catch {
       // handled gracefully
@@ -237,15 +254,23 @@ export default function AdminDashboardPage() {
     setOrders((prev) => prev.map((o) => (o._id === orderId ? res.order : o)));
   };
 
+  const handleDeleteSlide = async (slide: HeroSlideItem) => {
+    if (!confirm(`Delete slide "${slide.title}"?`)) return;
+    await api.deleteSlide(token, slide._id);
+    setSlides((prev) => prev.filter((s) => s._id !== slide._id));
+  };
+
   const navItems: Array<{
     id: AdminTab;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
-    count: number;
+    count?: number;
   }> = [
     { id: "inventory", label: "Inventory", icon: Package, count: products.length },
-    { id: "links", label: "Sales Links", icon: Link2, count: salesLinks.length },
     { id: "orders", label: "Orders", icon: Receipt, count: orders.length },
+    { id: "links", label: "Links", icon: Link2, count: salesLinks.length },
+    { id: "slides", label: "Slides", icon: ImageIcon, count: slides.length },
+    { id: "live", label: "Live", icon: Activity },
     { id: "staff", label: "Staff", icon: Users, count: staffList.length },
   ];
 
@@ -302,15 +327,17 @@ export default function AdminDashboardPage() {
                   <item.icon className="h-4 w-4" />
                   {item.label}
                 </span>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
-                    active
-                      ? "bg-white/20 text-white"
-                      : "bg-[#EFF4EF] text-[#112218]"
-                  }`}
-                >
-                  {item.count}
-                </span>
+                {item.count !== undefined && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                      active
+                        ? "bg-white/20 text-white"
+                        : "bg-[#EFF4EF] text-[#112218]"
+                    }`}
+                  >
+                    {item.count}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -379,7 +406,13 @@ export default function AdminDashboardPage() {
               </Link>
               <div className="hidden lg:block">
                 <h1 className="text-base font-extrabold text-[#112218] capitalize">
-                  {activeTab === "links" ? "Customer Sales Links" : activeTab}
+                  {activeTab === "links"
+                    ? "Customer Sales Links"
+                    : activeTab === "slides"
+                      ? "Landing Page Slider"
+                      : activeTab === "live"
+                        ? "Live Monitor & Push Alerts"
+                        : activeTab}
                 </h1>
                 <p className="text-[11px] text-[#52665A]">
                   Signed in as <strong className="text-[#112218]">{user.name}</strong> ·
@@ -394,6 +427,33 @@ export default function AdminDashboardPage() {
                   <WifiOff className="h-3.5 w-3.5" />
                   Offline
                 </span>
+              )}
+
+              {adminPush.supported && (
+                <button
+                  type="button"
+                  disabled={adminPush.loading}
+                  onClick={() =>
+                    void (adminPush.subscribed
+                      ? adminPush.unsubscribe()
+                      : adminPush.subscribe())
+                  }
+                  className={`flex h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition ${
+                    adminPush.subscribed
+                      ? "border border-[#006B38]/25 bg-[#006B38]/10 text-[#006B38]"
+                      : "border border-[#DCE8DD] bg-[#F8FAF7] text-[#112218] hover:bg-[#EFF5F0]"
+                  }`}
+                  title="Toggle mobile push alerts for new orders & app installs"
+                >
+                  {adminPush.subscribed ? (
+                    <Bell className="h-4 w-4" />
+                  ) : (
+                    <BellOff className="h-4 w-4" />
+                  )}
+                  <span className="hidden sm:inline">
+                    {adminPush.subscribed ? "Alerts On" : "Enable Alerts"}
+                  </span>
+                </button>
               )}
 
               {(canInstall || isIos) && !isInstalled && (
@@ -918,6 +978,9 @@ export default function AdminDashboardPage() {
                             </span>
                             <span className="text-[11px] text-[#52665A]">
                               by {link.createdByName}
+                              {link.lastUpdatedByName
+                                ? ` · updated by ${link.lastUpdatedByName}`
+                                : ""}
                             </span>
                           </div>
                           <p className="mt-1 truncate text-sm font-bold text-[#112218]">
@@ -1098,11 +1161,141 @@ export default function AdminDashboardPage() {
                         </div>
                       ))}
                     </div>
+
+                    {/* Order Status Attribution & History */}
+                    {order.lastUpdatedByName && (
+                      <div className="mt-3.5 rounded-2xl bg-[#F8FAF7] px-3.5 py-2.5 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="flex items-center gap-1.5 text-[#52665A]">
+                            <UserCheck className="h-3.5 w-3.5 text-[#006B38]" />
+                            Status changed to{" "}
+                            <strong className="capitalize text-[#006B38]">
+                              {order.fulfillmentStatus}
+                            </strong>{" "}
+                            by{" "}
+                            <strong className="text-[#112218]">
+                              {order.lastUpdatedByName}
+                            </strong>
+                          </span>
+                          {order.lastUpdatedAt && (
+                            <span className="text-[10px] text-[#52665A]">
+                              {formatRelativeTime(order.lastUpdatedAt)}
+                            </span>
+                          )}
+                        </div>
+                        {order.fulfillmentHistory && order.fulfillmentHistory.length > 1 && (
+                          <div className="mt-2 flex flex-wrap gap-1.5 border-t border-[#E4ECE5] pt-2">
+                            {order.fulfillmentHistory.slice(0, 4).map((h, i) => (
+                              <span
+                                key={h._id ?? i}
+                                className="rounded-full bg-white px-2.5 py-0.5 text-[10px] text-[#52665A] border border-[#E4ECE5]"
+                              >
+                                {h.previousStatus} → {h.newStatus} ({h.updatedByName})
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 ))
               )}
             </div>
           )}
+
+          {/* TAB 4: LANDING PAGE SLIDES */}
+          {activeTab === "slides" && (
+            <div className="space-y-4">
+              <div className="flex flex-col justify-between gap-3 rounded-3xl border border-[#DCE8DD] bg-white p-4 shadow-2xs sm:flex-row sm:items-center">
+                <div>
+                  <h2 className="text-base font-bold text-[#112218]">
+                    Landing Page Hero Slider
+                  </h2>
+                  <p className="text-xs text-[#52665A]">
+                    Add, reorder, or update the images shown in the homepage slider.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingSlide(null);
+                    setSlideModalOpen(true);
+                  }}
+                  className="flex h-11 items-center justify-center gap-2 rounded-xl bg-[#006B38] px-4 text-xs font-bold text-white shadow-sm hover:bg-[#00522A]"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add New Slide
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {slides.map((slide) => (
+                  <div
+                    key={slide._id}
+                    className="flex flex-col overflow-hidden rounded-3xl border border-[#DCE8DD] bg-white shadow-2xs"
+                  >
+                    <div className="relative h-48 w-full bg-[#F1F5F2]">
+                      <img
+                        src={slide.imageUrl}
+                        alt={slide.title}
+                        className="h-full w-full object-cover object-top"
+                      />
+                      <span className="absolute top-3 left-3 rounded-full bg-[#112218]/80 px-2.5 py-0.5 text-[10px] font-bold text-white">
+                        Order #{slide.order}
+                      </span>
+                      <span
+                        className={`absolute top-3 right-3 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                          slide.isActive
+                            ? "bg-[#006B38] text-white"
+                            : "bg-gray-200 text-gray-600"
+                        }`}
+                      >
+                        {slide.isActive ? "Active" : "Hidden"}
+                      </span>
+                    </div>
+                    <div className="flex flex-1 flex-col p-4">
+                      <p className="text-sm font-bold text-[#112218]">{slide.title}</p>
+                      <p className="mt-0.5 text-[11px] text-[#52665A]">
+                        Badge: {slide.badge} ·{" "}
+                        {slide.hideOverlay ? "No overlay" : "With overlay"}
+                      </p>
+                      <p className="mt-2 flex items-center gap-1 text-[11px] text-[#52665A]">
+                        <UserCheck className="h-3.5 w-3.5 text-[#006B38]" />
+                        Updated by{" "}
+                        <strong className="text-[#112218]">
+                          {slide.lastUpdatedByName}
+                        </strong>
+                      </p>
+
+                      <div className="mt-4 flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingSlide(slide);
+                            setSlideModalOpen(true);
+                          }}
+                          className="flex h-9 flex-1 items-center justify-center gap-1 rounded-xl border border-[#DCE8DD] text-xs font-bold text-[#112218] hover:bg-[#F8FAF7]"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteSlide(slide)}
+                          className="flex h-9 items-center justify-center rounded-xl border border-[#E8322E]/25 px-3 text-xs font-bold text-[#B81D1A] hover:bg-[#E8322E]/5"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 5: LIVE MONITOR & PUSH NOTIFICATIONS */}
+          {activeTab === "live" && <LiveMonitorPanel token={token} />}
 
           {/* TAB 4: STAFF MANAGEMENT */}
           {activeTab === "staff" && (
@@ -1165,7 +1358,7 @@ export default function AdminDashboardPage() {
         aria-label="Admin Mobile Navigation"
         className="fixed right-0 bottom-0 left-0 z-40 border-t border-[#DCE8DD] bg-white/95 backdrop-blur-lg lg:hidden pb-safe"
       >
-        <div className="grid grid-cols-4 px-2 pt-1.5">
+        <div className="grid grid-cols-6 px-1 pt-1.5">
           {navItems.map((item) => {
             const active = activeTab === item.id;
             return (
@@ -1173,11 +1366,11 @@ export default function AdminDashboardPage() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-bold transition ${
+                className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-bold transition ${
                   active ? "text-[#006B38]" : "text-[#52665A]"
                 }`}
               >
-                <item.icon className={`h-5 w-5 ${active ? "stroke-[2.4]" : ""}`} />
+                <item.icon className={`h-4.5 w-4.5 ${active ? "stroke-[2.4]" : ""}`} />
                 {item.label}
               </button>
             );
@@ -1240,6 +1433,29 @@ export default function AdminDashboardPage() {
           onCreated={(newMember) => {
             setStaffList((prev) => [newMember, ...prev]);
             setAddStaffModalOpen(false);
+          }}
+        />
+      )}
+
+      {slideModalOpen && (
+        <SlideFormModal
+          token={token}
+          slide={editingSlide}
+          defaultOrder={slides.length}
+          onClose={() => {
+            setSlideModalOpen(false);
+            setEditingSlide(null);
+          }}
+          onSaved={(saved) => {
+            setSlides((prev) => {
+              const exists = prev.some((s) => s._id === saved._id);
+              const next = exists
+                ? prev.map((s) => (s._id === saved._id ? saved : s))
+                : [...prev, saved];
+              return next.sort((a, b) => a.order - b.order);
+            });
+            setSlideModalOpen(false);
+            setEditingSlide(null);
           }}
         />
       )}

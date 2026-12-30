@@ -53,6 +53,8 @@ export interface SalesLink {
   token: string;
   productId: Product | string;
   createdByName: string;
+  lastUpdatedByName?: string;
+  lastUpdatedAt?: string;
   customPrice?: number;
   maxQuantity?: number;
   note?: string;
@@ -102,6 +104,14 @@ export interface OrderItem {
   lineTotal: number;
 }
 
+export interface OrderFulfillmentHistoryEntry {
+  _id?: string;
+  previousStatus: "new" | "processing" | "shipped" | "delivered";
+  newStatus: "new" | "processing" | "shipped" | "delivered";
+  updatedByName: string;
+  createdAt: string;
+}
+
 export interface Order {
   _id: string;
   orderNumber: string;
@@ -120,6 +130,9 @@ export interface Order {
   paypalCaptureId?: string;
   paymentStatus: "pending" | "paid" | "failed" | "refunded";
   fulfillmentStatus: "new" | "processing" | "shipped" | "delivered";
+  lastUpdatedByName?: string;
+  lastUpdatedAt?: string;
+  fulfillmentHistory?: OrderFulfillmentHistoryEntry[];
   createdAt: string;
 }
 
@@ -151,4 +164,56 @@ export interface CustomerBillingSummary {
   salesLinkOrders: number;
   inTransitOrders: number;
   deliveredOrders: number;
+}
+
+export interface HeroSlideItem {
+  _id: string;
+  title: string;
+  badge: string;
+  imageUrl: string;
+  hideOverlay: boolean;
+  order: number;
+  isActive: boolean;
+  createdByName: string;
+  lastUpdatedByName: string;
+  lastUpdatedAt: string;
+  createdAt: string;
+}
+
+export interface VisitorSessionItem {
+  _id: string;
+  visitorId: string;
+  ipAddress: string;
+  city: string;
+  region: string;
+  country: string;
+  countryCode: string;
+  currentPath: string;
+  deviceType: "mobile" | "tablet" | "desktop";
+  appInstalled: boolean;
+  installedAt?: string;
+  totalPageViews: number;
+  lastSeenAt: string;
+  createdAt: string;
+}
+
+export interface ActivityLogItem {
+  _id: string;
+  actorName: string;
+  action: string;
+  summary: string;
+  entityType: "product" | "order" | "sales_link" | "slide" | "staff" | "notification";
+  createdAt: string;
+}
+
+export interface LiveAnalyticsPayload {
+  summary: {
+    onlineNow: number;
+    todayVisitors: number;
+    totalUniqueVisitors: number;
+    totalAppDownloads: number;
+  };
+  onlineVisitors: VisitorSessionItem[];
+  recentVisitors: VisitorSessionItem[];
+  recentActivity: ActivityLogItem[];
 }

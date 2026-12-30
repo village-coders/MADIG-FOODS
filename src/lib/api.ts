@@ -2,6 +2,8 @@ import type {
   AdminUser,
   CustomerBillingSummary,
   CustomerProfile,
+  HeroSlideItem,
+  LiveAnalyticsPayload,
   Order,
   PayPalConfig,
   Product,
@@ -416,6 +418,140 @@ export const api = {
       customer: CustomerProfile;
       orders: Order[];
       billingSummary: CustomerBillingSummary;
+    }>(res);
+  },
+
+  // Landing Page Slides
+  async getSlides(includeInactive = false) {
+    const qs = includeInactive ? "?includeInactive=true" : "";
+    const res = await fetch(`${API_URL}/slides${qs}`, { cache: "no-store" });
+    return handleResponse<{ success: boolean; slides: HeroSlideItem[] }>(res);
+  },
+
+  async createSlide(token: string, formData: FormData) {
+    const res = await fetch(`${API_URL}/slides`, {
+      method: "POST",
+      headers: getAuthHeaders(token),
+      body: formData,
+    });
+    return handleResponse<{ success: boolean; slide: HeroSlideItem }>(res);
+  },
+
+  async updateSlide(token: string, id: string, formData: FormData) {
+    const res = await fetch(`${API_URL}/slides/${id}`, {
+      method: "PATCH",
+      headers: getAuthHeaders(token),
+      body: formData,
+    });
+    return handleResponse<{ success: boolean; slide: HeroSlideItem }>(res);
+  },
+
+  async deleteSlide(token: string, id: string) {
+    const res = await fetch(`${API_URL}/slides/${id}`, {
+      method: "DELETE",
+      headers: getAuthHeaders(token),
+    });
+    return handleResponse<{ success: boolean; message: string }>(res);
+  },
+
+  // Live Visitor Monitoring & Activity Audit
+  async sendVisitorHeartbeat(body: {
+    visitorId: string;
+    path: string;
+    appInstalled?: boolean;
+  }) {
+    const res = await fetch(`${API_URL}/analytics/heartbeat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return handleResponse<{ success: boolean }>(res);
+  },
+
+  async reportAppInstalled(visitorId: string) {
+    const res = await fetch(`${API_URL}/analytics/app-installed`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ visitorId }),
+    });
+    return handleResponse<{ success: boolean }>(res);
+  },
+
+  async getLiveAnalytics(token: string) {
+    const res = await fetch(`${API_URL}/analytics/live`, {
+      headers: getAuthHeaders(token),
+      cache: "no-store",
+    });
+    return handleResponse<{ success: boolean } & LiveAnalyticsPayload>(res);
+  },
+
+  // Web Push Notifications (VAPID)
+  async getVapidPublicKey() {
+    const res = await fetch(`${API_URL}/notifications/vapid-public-key`, {
+      cache: "no-store",
+    });
+    return handleResponse<{ success: boolean; publicKey: string }>(res);
+  },
+
+  async subscribePush(body: {
+    subscription: { endpoint: string; keys: { p256dh: string; auth: string } };
+    audience: "customer" | "admin";
+    customerEmail?: string;
+    customerId?: string;
+    adminUserId?: string;
+    adminName?: string;
+  }) {
+    const res = await fetch(`${API_URL}/notifications/subscribe`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return handleResponse<{ success: boolean; message: string }>(res);
+  },
+
+  async unsubscribePush(endpoint: string) {
+    const res = await fetch(`${API_URL}/notifications/unsubscribe`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ endpoint }),
+    });
+    return handleResponse<{ success: boolean; message: string }>(res);
+  },
+
+  async getNotificationStats(token: string) {
+    const res = await fetch(`${API_URL}/notifications/stats`, {
+      headers: getAuthHeaders(token),
+      cache: "no-store",
+    });
+    return handleResponse<{
+      success: boolean;
+      customerSubscribers: number;
+      adminSubscribers: number;
+    }>(res);
+  },
+
+  async sendPushBroadcast(
+    token: string,
+    body: {
+      target: "customers" | "admins" | "all";
+      title: string;
+      body: string;
+      url?: string;
+    }
+  ) {
+    const res = await fetch(`${API_URL}/notifications/broadcast`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...getAuthHeaders(token),
+      },
+      body: JSON.stringify(body),
+    });
+    return handleResponse<{
+      success: boolean;
+      sent: number;
+      failed: number;
+      message: string;
     }>(res);
   },
 };

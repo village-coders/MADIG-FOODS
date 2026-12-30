@@ -19,8 +19,11 @@ import {
   Loader2,
   Save,
   ArrowRight,
+  Bell,
+  BellOff,
 } from "lucide-react";
 import { useCustomerAuth } from "@/context/CustomerAuthContext";
+import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { CustomerAuthGate } from "@/components/customer/CustomerAuthGate";
 import {
   api,
@@ -48,6 +51,12 @@ function CustomerAccountInner() {
 
   const { customer, token, loading: authLoading, updateProfile, logout } =
     useCustomerAuth();
+
+  const push = usePushNotifications({
+    audience: "customer",
+    customerEmail: customer?.email,
+    customerId: customer?.id,
+  });
 
   const [activeTab, setActiveTab] = useState<"orders" | "billing" | "profile">("orders");
   const [orders, setOrders] = useState<Order[]>([]);
@@ -146,7 +155,33 @@ function CustomerAccountInner() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {push.supported && (
+            <button
+              type="button"
+              disabled={push.loading}
+              onClick={() =>
+                void (push.subscribed ? push.unsubscribe() : push.subscribe())
+              }
+              className={`flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition ${
+                push.subscribed
+                  ? "border border-[#006B38]/25 bg-[#006B38]/10 text-[#006B38]"
+                  : "bg-[#659B34] text-white hover:bg-[#57862C]"
+              }`}
+            >
+              {push.subscribed ? (
+                <>
+                  <Bell className="h-4 w-4" />
+                  Alerts On
+                </>
+              ) : (
+                <>
+                  <BellOff className="h-4 w-4" />
+                  Enable Alerts
+                </>
+              )}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => void loadDashboard()}

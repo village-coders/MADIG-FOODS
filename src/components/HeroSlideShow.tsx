@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { api } from "@/lib/api";
 
 export interface HeroSlide {
   id: string;
@@ -11,7 +12,7 @@ export interface HeroSlide {
   hideOverlay?: boolean;
 }
 
-export const HERO_SLIDES: HeroSlide[] = [
+export const DEFAULT_HERO_SLIDES: HeroSlide[] = [
   {
     id: "featured-white-corn-pap",
     title: "My Go-To White Corn Pap!",
@@ -49,18 +50,36 @@ export const HERO_SLIDES: HeroSlide[] = [
     badge: "1kg Pack",
     image: "/images/products/cassava-fufu-flour.jpg",
   },
-  {
-    id: "chopped-pepper-mix",
-    title: "Chopped Pepper Mix",
-    badge: "250g Jar",
-    image: "/images/products/chopped-pepper-mix.jpg",
-  },
 ];
 
-export function HeroSlideShow({ slides = HERO_SLIDES }: { slides?: HeroSlide[] }) {
+export function HeroSlideShow() {
+  const [slides, setSlides] = useState<HeroSlide[]>(DEFAULT_HERO_SLIDES);
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const touchStartX = useRef<number | null>(null);
+
+  // Load live admin-managed slides from backend
+  useEffect(() => {
+    api
+      .getSlides(false)
+      .then((res) => {
+        if (res.slides && res.slides.length > 0) {
+          setSlides(
+            res.slides.map((s) => ({
+              id: s._id,
+              title: s.title,
+              badge: s.badge,
+              image: s.imageUrl,
+              hideOverlay: s.hideOverlay,
+            }))
+          );
+          setActive(0);
+        }
+      })
+      .catch(() => {
+        // Keep instant fallback slides if offline
+      });
+  }, []);
 
   useEffect(() => {
     if (paused || slides.length <= 1) return;
@@ -70,6 +89,7 @@ export function HeroSlideShow({ slides = HERO_SLIDES }: { slides?: HeroSlide[] }
     return () => clearInterval(timer);
   }, [paused, slides.length]);
 
+  const safeActive = slides.length > 0 ? active % slides.length : 0;
   const goPrev = () =>
     setActive((prev) => (prev - 1 + slides.length) % slides.length);
   const goNext = () => setActive((prev) => (prev + 1) % slides.length);
@@ -97,7 +117,7 @@ export function HeroSlideShow({ slides = HERO_SLIDES }: { slides?: HeroSlide[] }
       {/* Slides Track */}
       <div
         className="flex h-full w-full transition-transform duration-500 ease-out"
-        style={{ transform: `translateX(-${active * 100}%)` }}
+        style={{ transform: `translateX(-${safeActive * 100}%)` }}
       >
         {slides.map((slide) => (
           <div key={slide.id} className="relative h-full w-full shrink-0">
@@ -119,37 +139,41 @@ export function HeroSlideShow({ slides = HERO_SLIDES }: { slides?: HeroSlide[] }
       </div>
 
       {/* Prev / Next Controls */}
-      <button
-        type="button"
-        onClick={goPrev}
-        aria-label="Previous product slide"
-        className="absolute top-1/2 left-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-[#112218] shadow-sm backdrop-blur-xs transition hover:bg-white sm:opacity-0 sm:group-hover:opacity-100"
-      >
-        <ChevronLeft className="h-4 w-4" />
-      </button>
-      <button
-        type="button"
-        onClick={goNext}
-        aria-label="Next product slide"
-        className="absolute top-1/2 right-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-[#112218] shadow-sm backdrop-blur-xs transition hover:bg-white sm:opacity-0 sm:group-hover:opacity-100"
-      >
-        <ChevronRight className="h-4 w-4" />
-      </button>
-
-      {/* Slide Indicator Dots */}
-      <div className="absolute top-3 right-3 flex items-center gap-1.5 rounded-full bg-[#112218]/55 px-2.5 py-1.5 backdrop-blur-xs">
-        {slides.map((s, idx) => (
+      {slides.length > 1 && (
+        <>
           <button
-            key={s.id}
             type="button"
-            onClick={() => setActive(idx)}
-            aria-label={`Show ${s.title}`}
-            className={`h-1.5 rounded-full transition-all duration-300 ${
-              idx === active ? "w-5 bg-white" : "w-1.5 bg-white/50"
-            }`}
-          />
-        ))}
-      </div>
+            onClick={goPrev}
+            aria-label="Previous product slide"
+            className="absolute top-1/2 left-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-[#112218] shadow-sm backdrop-blur-xs transition hover:bg-white sm:opacity-0 sm:group-hover:opacity-100"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={goNext}
+            aria-label="Next product slide"
+            className="absolute top-1/2 right-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-[#112218] shadow-sm backdrop-blur-xs transition hover:bg-white sm:opacity-0 sm:group-hover:opacity-100"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+
+          {/* Slide Indicator Dots */}
+          <div className="absolute top-3 right-3 flex items-center gap-1.5 rounded-full bg-[#112218]/55 px-2.5 py-1.5 backdrop-blur-xs">
+            {slides.map((s, idx) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setActive(idx)}
+                aria-label={`Show ${s.title}`}
+                className={`h-1.5 rounded-full transition-all duration-300 ${
+                  idx === safeActive ? "w-5 bg-white" : "w-1.5 bg-white/50"
+                }`}
+              />
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

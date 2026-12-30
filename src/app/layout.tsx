@@ -5,6 +5,7 @@ import { AuthProvider } from "@/context/AuthContext";
 import { CustomerAuthProvider } from "@/context/CustomerAuthContext";
 import { CartProvider } from "@/context/CartContext";
 import { PwaProvider } from "@/components/PwaManager";
+import { VisitorTracker } from "@/components/VisitorTracker";
 import { AppShell } from "@/components/AppShell";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -55,6 +56,7 @@ export default function RootLayout({
           <AuthProvider>
             <CustomerAuthProvider>
               <CartProvider>
+                <VisitorTracker />
                 <AppShell>{children}</AppShell>
               </CartProvider>
             </CustomerAuthProvider>
