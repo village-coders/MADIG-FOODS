@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
+  Activity,
   Globe,
   Smartphone,
   Monitor,
@@ -11,24 +12,29 @@ import {
   Send,
   RefreshCw,
   CheckCircle2,
+  UserCheck,
   Loader2,
   AlertCircle,
+  Trash2,
 } from "lucide-react";
 import { api, formatRelativeTime } from "@/lib/api";
 import { Pagination, paginateItems } from "@/components/Pagination";
-import type { LiveAnalyticsPayload } from "@/types";
+import type { LiveAnalyticsPayload, UserRole } from "@/types";
 
 interface LiveMonitorPanelProps {
   token: string;
+  userRole: UserRole;
 }
 
-export function LiveMonitorPanel({ token }: LiveMonitorPanelProps) {
+export function LiveMonitorPanel({ token, userRole }: LiveMonitorPanelProps) {
   const [data, setData] = useState<LiveAnalyticsPayload | null>(null);
   const [subStats, setSubStats] = useState({ customerSubscribers: 0, adminSubscribers: 0 });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [visitorFilter, setVisitorFilter] = useState<"all" | "online" | "installed">("all");
   const [visitorsPage, setVisitorsPage] = useState(1);
+  const [activityPage, setActivityPage] = useState(1);
+  const [clearingLogs, setClearingLogs] = useState(false);
 
   // Push broadcast form (defaults to "all" so broadcasts reach both clients & admins)
   const [target, setTarget] = useState<"customers" | "admins" | "all">("all");
@@ -91,6 +97,27 @@ export function LiveMonitorPanel({ token }: LiveMonitorPanelProps) {
     } finally {
       setSending(false);
     }
+  };
+
+  const handleClearAllLogs = async () => {
+    if (!confirm("Delete all current admin audit logs?")) return;
+    setClearingLogs(true);
+    try {
+      await api.clearActivityLogs(token);
+      setData((prev) => (prev ? { ...prev, recentActivity: [] } : prev));
+      setActivityPage(1);
+    } finally {
+      setClearingLogs(false);
+    }
+  };
+
+  const handleDeleteOneLog = async (id: string) => {
+    await api.deleteActivityLog(token, id);
+    setData((prev) =>
+      prev
+        ? { ...prev, recentActivity: prev.recentActivity.filter((a) => a._id !== id) }
+        : prev
+    );
   };
 
   const renderDeviceIcon = (type: "mobile" | "tablet" | "desktop") => {
@@ -304,93 +331,171 @@ export function LiveMonitorPanel({ token }: LiveMonitorPanelProps) {
         )}
       </div>
 
-      {/* Push Notification Broadcast */}
-      <form
-        onSubmit={handleBroadcast}
-        className="space-y-3.5 rounded-3xl border border-[#DCE8DD] bg-white p-5 shadow-2xs"
-      >
-        <div className="flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#006B38]/10 text-[#006B38]">
-            <Bell className="h-5 w-5" />
-          </div>
-          <div>
-            <h3 className="text-sm font-bold text-[#112218]">
-              Send Mobile Push Notification
-            </h3>
-            <p className="text-[11px] text-[#52665A]">
-              Delivers directly to subscribed PWA phones &amp; desktops
-            </p>
-          </div>
-        </div>
-
-        {sendResult && (
-          <div className="flex items-center gap-2 rounded-xl border border-[#006B38]/25 bg-[#006B38]/8 px-3 py-2 text-xs font-semibold text-[#006B38]">
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-            <span>{sendResult}</span>
-          </div>
-        )}
-
-        <div className="grid grid-cols-3 gap-2">
-          {(
-            [
-              {
-                id: "all",
-                label: `Everyone (${subStats.customerSubscribers + subStats.adminSubscribers})`,
-              },
-              { id: "customers", label: `Clients (${subStats.customerSubscribers})` },
-              { id: "admins", label: `Admins (${subStats.adminSubscribers})` },
-            ] as const
-          ).map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => setTarget(opt.id)}
-              className={`h-9 rounded-xl border text-[11px] font-bold transition ${
-                target === opt.id
-                  ? "border-[#006B38] bg-[#006B38] text-white"
-                  : "border-[#DCE8DD] bg-[#F8FAF7] text-[#52665A]"
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-
-        <input
-          type="text"
-          required
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Notification Title (e.g. Fresh Shipment Just Arrived!)"
-          className="h-11 w-full rounded-xl border border-[#D8E5DA] bg-[#F8FAF7] px-3.5 text-sm outline-none focus:border-[#006B38] focus:bg-white"
-        />
-
-        <textarea
-          rows={2}
-          required
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          placeholder="Message body (e.g. Jollof Pepper Mix Hot & White Corn Pap packs are back in stock!)"
-          className="w-full rounded-xl border border-[#D8E5DA] bg-[#F8FAF7] p-3 text-sm outline-none focus:border-[#006B38] focus:bg-white"
-        />
-
-        <input
-          type="text"
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          placeholder="Target link when tapped (e.g. /shop)"
-          className="h-10 w-full rounded-xl border border-[#D8E5DA] bg-[#F8FAF7] px-3.5 font-mono text-xs outline-none focus:border-[#006B38] focus:bg-white"
-        />
-
-        <button
-          type="submit"
-          disabled={sending}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#006B38] text-xs font-bold text-white shadow-xs transition hover:bg-[#00522A] disabled:opacity-60"
+      {/* Bottom 2-Column Grid: Push Broadcast + Admin Audit Log */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        {/* Push Notification Broadcast */}
+        <form
+          onSubmit={handleBroadcast}
+          className="space-y-3.5 rounded-3xl border border-[#DCE8DD] bg-white p-5 shadow-2xs"
         >
-          {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          Send Push Notification
-        </button>
-      </form>
+          <div className="flex items-center gap-2">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#006B38]/10 text-[#006B38]">
+              <Bell className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-[#112218]">
+                Send Mobile Push Notification
+              </h3>
+              <p className="text-[11px] text-[#52665A]">
+                Delivers directly to subscribed PWA phones &amp; desktops
+              </p>
+            </div>
+          </div>
+
+          {sendResult && (
+            <div className="flex items-center gap-2 rounded-xl border border-[#006B38]/25 bg-[#006B38]/8 px-3 py-2 text-xs font-semibold text-[#006B38]">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>{sendResult}</span>
+            </div>
+          )}
+
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                {
+                  id: "all",
+                  label: `Everyone (${subStats.customerSubscribers + subStats.adminSubscribers})`,
+                },
+                { id: "customers", label: `Clients (${subStats.customerSubscribers})` },
+                { id: "admins", label: `Admins (${subStats.adminSubscribers})` },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setTarget(opt.id)}
+                className={`h-9 rounded-xl border text-[11px] font-bold transition ${
+                  target === opt.id
+                    ? "border-[#006B38] bg-[#006B38] text-white"
+                    : "border-[#DCE8DD] bg-[#F8FAF7] text-[#52665A]"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          <input
+            type="text"
+            required
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Notification Title (e.g. Fresh Shipment Just Arrived!)"
+            className="h-11 w-full rounded-xl border border-[#D8E5DA] bg-[#F8FAF7] px-3.5 text-sm outline-none focus:border-[#006B38] focus:bg-white"
+          />
+
+          <textarea
+            rows={2}
+            required
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            placeholder="Message body (e.g. Jollof Pepper Mix Hot & White Corn Pap packs are back in stock!)"
+            className="w-full rounded-xl border border-[#D8E5DA] bg-[#F8FAF7] p-3 text-sm outline-none focus:border-[#006B38] focus:bg-white"
+          />
+
+          <input
+            type="text"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="Target link when tapped (e.g. /shop)"
+            className="h-10 w-full rounded-xl border border-[#D8E5DA] bg-[#F8FAF7] px-3.5 font-mono text-xs outline-none focus:border-[#006B38] focus:bg-white"
+          />
+
+          <button
+            type="submit"
+            disabled={sending}
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#006B38] text-xs font-bold text-white shadow-xs transition hover:bg-[#00522A] disabled:opacity-60"
+          >
+            {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            Send Push Notification
+          </button>
+        </form>
+
+        {/* Admin Action Audit Log (with Admin-Only Clear/Delete) */}
+        <div className="rounded-3xl border border-[#DCE8DD] bg-white p-5 shadow-2xs">
+          <div className="flex items-center justify-between gap-2 border-b border-[#E4ECE5] pb-3">
+            <div className="flex items-center gap-2">
+              <Activity className="h-5 w-5 text-[#006B38]" />
+              <div>
+                <h3 className="text-sm font-bold text-[#112218]">
+                  Admin Action Audit Log
+                </h3>
+                <p className="text-[11px] text-[#52665A]">
+                  Every action taken across inventory, orders, links &amp; slides
+                </p>
+              </div>
+            </div>
+            {userRole === "admin" && (data?.recentActivity.length ?? 0) > 0 && (
+              <button
+                type="button"
+                disabled={clearingLogs}
+                onClick={() => void handleClearAllLogs()}
+                className="flex h-8 shrink-0 items-center gap-1 rounded-xl border border-[#E8322E]/30 bg-[#E8322E]/5 px-2.5 text-[11px] font-bold text-[#B81D1A] transition hover:bg-[#E8322E]/10 disabled:opacity-50"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {clearingLogs ? "Clearing..." : "Clear Logs"}
+              </button>
+            )}
+          </div>
+
+          <div className="mt-3 space-y-2">
+            {!data?.recentActivity.length ? (
+              <p className="py-6 text-center text-xs text-[#52665A]">
+                No admin actions logged yet.
+              </p>
+            ) : (
+              <>
+                {paginateItems(data.recentActivity, activityPage, 6).map((act) => (
+                  <div
+                    key={act._id}
+                    className="flex items-start justify-between gap-3 rounded-xl border border-[#EFF4EF] bg-[#F8FAF7] px-3 py-2.5 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="flex items-center gap-1.5 font-bold text-[#112218]">
+                        <UserCheck className="h-3.5 w-3.5 shrink-0 text-[#006B38]" />
+                        {act.actorName}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#52665A]">{act.summary}</p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="text-[10px] text-[#52665A]">
+                        {formatRelativeTime(act.createdAt)}
+                      </span>
+                      {userRole === "admin" && (
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteOneLog(act._id)}
+                          aria-label="Delete log entry"
+                          className="rounded-lg p-1 text-[#52665A] hover:bg-red-50 hover:text-[#E8322E]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+                <Pagination
+                  currentPage={activityPage}
+                  totalItems={data.recentActivity.length}
+                  pageSize={6}
+                  onPageChange={setActivityPage}
+                  className="mt-3"
+                />
+              </>
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

@@ -493,6 +493,24 @@ export const api = {
     return handleResponse<{ success: boolean } & LiveAnalyticsPayload>(res);
   },
 
+  async clearActivityLogs(token: string) {
+    const res = await fetch(`${API_URL}/analytics/activity`, {
+      method: "DELETE",
+      headers: getAuthHeaders(token),
+    });
+    return handleResponse<{ success: boolean; deletedCount: number; message: string }>(
+      res
+    );
+  },
+
+  async deleteActivityLog(token: string, id: string) {
+    const res = await fetch(`${API_URL}/analytics/activity/${id}`, {
+      method: "DELETE",
+      headers: getAuthHeaders(token),
+    });
+    return handleResponse<{ success: boolean; message: string }>(res);
+  },
+
   // Web Push Notifications (VAPID)
   async getVapidPublicKey() {
     const res = await fetch(`${API_URL}/notifications/vapid-public-key`, {
