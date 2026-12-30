@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   X,
   ShoppingBag,
@@ -12,6 +13,7 @@ import {
   Mail,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { useCustomerAuth } from "@/context/CustomerAuthContext";
 import { formatPrice, formatQuantity } from "@/lib/api";
 import { PayPalCardCheckout } from "./PayPalCardCheckout";
 import type { Order } from "@/types";
@@ -19,12 +21,22 @@ import type { Order } from "@/types";
 export function CartDrawer() {
   const { items, isOpen, subtotal, closeCart, updateQuantity, removeItem, clearCart } =
     useCart();
+  const { customer } = useCustomerAuth();
   const [step, setStep] = useState<"cart" | "checkout" | "receipt">("cart");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
+
+  useEffect(() => {
+    if (customer) {
+      setEmail((prev) => prev || customer.email);
+      setName((prev) => prev || customer.name);
+      setPhone((prev) => prev || customer.phone || "");
+      setAddress((prev) => prev || customer.deliveryAddress || "");
+    }
+  }, [customer]);
 
   if (!isOpen) return null;
 
@@ -131,10 +143,18 @@ export function CartDrawer() {
                 </div>
               </div>
 
+              <Link
+                href={`/account?email=${encodeURIComponent(completedOrder.customerEmail)}`}
+                onClick={handleClose}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#006B38] text-sm font-bold text-white transition hover:bg-[#00522A]"
+              >
+                Track Order &amp; Billing
+                <ArrowRight className="h-4 w-4" />
+              </Link>
               <button
                 type="button"
                 onClick={handleClose}
-                className="h-12 w-full rounded-xl bg-[#006B38] text-sm font-bold text-white transition hover:bg-[#00522A]"
+                className="h-11 w-full rounded-xl border border-[#DCE8DD] text-xs font-bold text-[#112218] transition hover:bg-[#F8FAF7]"
               >
                 Continue Shopping
               </button>

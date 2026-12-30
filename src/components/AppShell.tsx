@@ -3,13 +3,15 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Store, ShoppingBag, Package, Instagram, Facebook } from "lucide-react";
+import { Home, Store, ShoppingBag, User, Instagram, Facebook } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { useCustomerAuth } from "@/context/CustomerAuthContext";
 import { CartDrawer } from "./CartDrawer";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { totalItems, openCart } = useCart();
+  const { customer } = useCustomerAuth();
 
   // Direct sales link checkout (/pay/...) and Admin Portal (/admin) use their own dedicated app shells
   const isStandaloneShell =
@@ -64,6 +66,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className="rounded-full px-4 py-2 text-sm font-semibold text-[#52665A] transition hover:bg-[#F1F5F2] hover:text-[#112218]"
             >
               Wholesale Packs
+            </Link>
+            <Link
+              href="/account"
+              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                pathname.startsWith("/account")
+                  ? "bg-[#006B38]/10 text-[#006B38]"
+                  : "text-[#52665A] hover:bg-[#F1F5F2] hover:text-[#112218]"
+              }`}
+            >
+              {customer ? "My Orders" : "Sign In"}
             </Link>
           </nav>
 
@@ -135,14 +147,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             Shop
           </Link>
 
-          <Link
-            href="/shop?type=wholesale"
-            className="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold text-[#52665A] transition hover:text-[#006B38]"
-          >
-            <Package className="h-5 w-5" />
-            Wholesale
-          </Link>
-
           <button
             type="button"
             onClick={openCart}
@@ -158,6 +162,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
             Basket
           </button>
+
+          <Link
+            href="/account"
+            className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold transition ${
+              pathname.startsWith("/account") ? "text-[#006B38]" : "text-[#52665A]"
+            }`}
+          >
+            <User className={`h-5 w-5 ${pathname.startsWith("/account") ? "stroke-[2.4]" : ""}`} />
+            {customer ? "Orders" : "Account"}
+          </Link>
         </div>
       </nav>
 

@@ -1,5 +1,7 @@
 import type {
   AdminUser,
+  CustomerBillingSummary,
+  CustomerProfile,
   Order,
   PayPalConfig,
   Product,
@@ -325,5 +327,95 @@ export const api = {
       body: JSON.stringify({ fulfillmentStatus }),
     });
     return handleResponse<{ success: boolean; order: Order }>(res);
+  },
+
+  // Customer Auth (OTP Email Verification) & Dashboard
+  async customerSendCode(email: string) {
+    const res = await fetch(`${API_URL}/customer/send-code`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
+    return handleResponse<{
+      success: boolean;
+      message: string;
+      delivered: boolean;
+      previewCode?: string;
+      linkedOrdersCount: number;
+    }>(res);
+  },
+
+  async customerRegister(body: {
+    email: string;
+    code: string;
+    name: string;
+    password: string;
+    phone?: string;
+    deliveryAddress?: string;
+  }) {
+    const res = await fetch(`${API_URL}/customer/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return handleResponse<{
+      success: boolean;
+      token: string;
+      customer: CustomerProfile;
+    }>(res);
+  },
+
+  async customerLogin(email: string, password: string) {
+    const res = await fetch(`${API_URL}/customer/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    return handleResponse<{
+      success: boolean;
+      token: string;
+      customer: CustomerProfile;
+    }>(res);
+  },
+
+  async customerGetMe(token: string) {
+    const res = await fetch(`${API_URL}/customer/me`, {
+      headers: getAuthHeaders(token),
+      cache: "no-store",
+    });
+    return handleResponse<{ success: boolean; customer: CustomerProfile }>(res);
+  },
+
+  async customerUpdateProfile(
+    token: string,
+    body: {
+      name?: string;
+      phone?: string;
+      deliveryAddress?: string;
+      billingAddress?: string;
+    }
+  ) {
+    const res = await fetch(`${API_URL}/customer/profile`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        ...getAuthHeaders(token),
+      },
+      body: JSON.stringify(body),
+    });
+    return handleResponse<{ success: boolean; customer: CustomerProfile }>(res);
+  },
+
+  async customerGetDashboard(token: string) {
+    const res = await fetch(`${API_URL}/customer/dashboard`, {
+      headers: getAuthHeaders(token),
+      cache: "no-store",
+    });
+    return handleResponse<{
+      success: boolean;
+      customer: CustomerProfile;
+      orders: Order[];
+      billingSummary: CustomerBillingSummary;
+    }>(res);
   },
 };

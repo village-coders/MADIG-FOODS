@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Fraunces } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
+import { CustomerAuthProvider } from "@/context/CustomerAuthContext";
 import { CartProvider } from "@/context/CartContext";
 import { PwaProvider } from "@/components/PwaManager";
 import { AppShell } from "@/components/AppShell";
@@ -52,9 +53,11 @@ export default function RootLayout({
       <body className="min-h-screen antialiased selection:bg-[#006B38]/15 selection:text-[#006B38]">
         <PwaProvider>
           <AuthProvider>
-            <CartProvider>
-              <AppShell>{children}</AppShell>
-            </CartProvider>
+            <CustomerAuthProvider>
+              <CartProvider>
+                <AppShell>{children}</AppShell>
+              </CartProvider>
+            </CustomerAuthProvider>
           </AuthProvider>
         </PwaProvider>
       </body>

@@ -134,3 +134,21 @@ export interface CartItem {
   product: Product;
   quantity: number;
 }
+
+export interface CustomerProfile {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  deliveryAddress?: string;
+  billingAddress?: string;
+}
+
+export interface CustomerBillingSummary {
+  totalOrders: number;
+  paidOrders: number;
+  totalSpent: number;
+  salesLinkOrders: number;
+  inTransitOrders: number;
+  deliveredOrders: number;
+}

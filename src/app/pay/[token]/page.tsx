@@ -15,12 +15,14 @@ import {
   Sparkles,
 } from "lucide-react";
 import { api, formatPrice, formatQuantity } from "@/lib/api";
+import { useCustomerAuth } from "@/context/CustomerAuthContext";
 import { PayPalCardCheckout } from "@/components/PayPalCardCheckout";
 import type { Order, PublicSalesLinkPayload } from "@/types";
 
 export default function DirectSalesLinkCheckoutPage() {
   const params = useParams<{ token: string }>();
   const token = params?.token ?? "";
+  const { customer } = useCustomerAuth();
 
   const [data, setData] = useState<PublicSalesLinkPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -32,6 +34,15 @@ export default function DirectSalesLinkCheckoutPage() {
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
+
+  useEffect(() => {
+    if (customer) {
+      setEmail((prev) => prev || customer.email);
+      setName((prev) => prev || customer.name);
+      setPhone((prev) => prev || customer.phone || "");
+      setAddress((prev) => prev || customer.deliveryAddress || "");
+    }
+  }, [customer]);
 
   useEffect(() => {
     if (!token) return;
@@ -145,12 +156,20 @@ export default function DirectSalesLinkCheckoutPage() {
               </div>
             </div>
 
-            <Link
-              href="/shop"
-              className="mt-6 flex h-12 w-full items-center justify-center rounded-2xl bg-[#006B38] text-sm font-bold text-white transition hover:bg-[#00522A]"
-            >
-              Explore More MADIG FOODS Products
-            </Link>
+            <div className="mt-6 space-y-2.5">
+              <Link
+                href={`/account?email=${encodeURIComponent(completedOrder.customerEmail)}`}
+                className="flex h-12 w-full items-center justify-center rounded-2xl bg-[#006B38] text-sm font-bold text-white transition hover:bg-[#00522A]"
+              >
+                Track Order &amp; View Billing in Your Account
+              </Link>
+              <Link
+                href="/shop"
+                className="flex h-11 w-full items-center justify-center rounded-2xl border border-[#DCE8DD] text-xs font-bold text-[#112218] transition hover:bg-[#F8FAF7]"
+              >
+                Explore More MADIG FOODS Products
+              </Link>
+            </div>
           </div>
         ) : (
           /* Direct Checkout Flow — NO LOGIN */
