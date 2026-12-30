@@ -4,9 +4,9 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { api } from "@/lib/api";
 
-const VISITOR_ID_KEY = "madig_foods_visitor_id_v1";
+export const VISITOR_ID_KEY = "madig_foods_visitor_id_v1";
 
-function getOrCreateVisitorId(): string {
+export function getOrCreateVisitorId(): string {
   try {
     const existing = localStorage.getItem(VISITOR_ID_KEY);
     if (existing) return existing;
@@ -42,16 +42,24 @@ export function VisitorTracker() {
     };
 
     ping();
-    const interval = setInterval(ping, 30_000);
+    const interval = setInterval(ping, 25_000);
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        ping();
+      }
+    };
 
     const onAppInstalled = () => {
       void api.reportAppInstalled(visitorId).catch(() => undefined);
     };
 
+    document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener("appinstalled", onAppInstalled);
 
     return () => {
       clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("appinstalled", onAppInstalled);
     };
   }, [pathname]);

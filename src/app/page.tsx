@@ -18,6 +18,7 @@ import {
   Facebook,
 } from "lucide-react";
 import { api, formatQuantity } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 import { ProductCard } from "@/components/ProductCard";
 import { Reveal } from "@/components/Reveal";
 import { HeroSlideShow } from "@/components/HeroSlideShow";
@@ -37,6 +38,7 @@ const MARQUEE_ITEMS = [
 ];
 
 export default function HomePage() {
+  const { user: adminUser } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [activeTab, setActiveTab] = useState<"all" | "wholesale" | "retail">("all");
   const [loading, setLoading] = useState(true);
@@ -452,6 +454,13 @@ export default function HomePage() {
               </svg>
               TikTok
             </a>
+            <Link
+              href="/admin"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE8DD] bg-[#F8FAF7] px-3 py-1.5 text-xs font-bold text-[#112218] transition hover:border-[#006B38] hover:text-[#006B38]"
+            >
+              <ShieldCheck className="h-3.5 w-3.5 text-[#006B38]" />
+              {adminUser ? "Admin Dashboard" : "Admin Login"}
+            </Link>
             <span>© {new Date().getFullYear()} MADIG FOODS</span>
           </div>
         </div>

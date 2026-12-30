@@ -1,6 +1,8 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { api } from "@/lib/api";
+import { getOrCreateVisitorId } from "./VisitorTracker";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -82,6 +84,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     const choice = await deferredPrompt.userChoice;
     if (choice.outcome === "accepted") {
       setIsInstalled(true);
+      void api.reportAppInstalled(getOrCreateVisitorId()).catch(() => undefined);
     }
     setDeferredPrompt(null);
   };

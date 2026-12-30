@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   UserCheck,
   Loader2,
+  AlertCircle,
 } from "lucide-react";
 import { api, formatRelativeTime } from "@/lib/api";
 import type { LiveAnalyticsPayload } from "@/types";
@@ -26,6 +27,8 @@ export function LiveMonitorPanel({ token }: LiveMonitorPanelProps) {
   const [data, setData] = useState<LiveAnalyticsPayload | null>(null);
   const [subStats, setSubStats] = useState({ customerSubscribers: 0, adminSubscribers: 0 });
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [visitorFilter, setVisitorFilter] = useState<"all" | "online" | "installed">("all");
 
   // Push broadcast form
   const [target, setTarget] = useState<"customers" | "admins" | "all">("customers");
@@ -36,6 +39,7 @@ export function LiveMonitorPanel({ token }: LiveMonitorPanelProps) {
   const [sendResult, setSendResult] = useState<string | null>(null);
 
   const loadLive = useCallback(async () => {
+    setLoading(true);
     try {
       const [liveRes, notifRes] = await Promise.all([
         api.getLiveAnalytics(token),
@@ -51,8 +55,11 @@ export function LiveMonitorPanel({ token }: LiveMonitorPanelProps) {
         customerSubscribers: notifRes.customerSubscribers,
         adminSubscribers: notifRes.adminSubscribers,
       });
-    } catch {
-      // handled gracefully
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(
+        err instanceof Error ? err.message : "Failed to load live visitor analytics"
+      );
     } finally {
       setLoading(false);
     }
@@ -95,8 +102,20 @@ export function LiveMonitorPanel({ token }: LiveMonitorPanelProps) {
   const isOnlineNow = (lastSeenAt: string) =>
     Date.now() - new Date(lastSeenAt).getTime() <= 90_000;
 
+  const displayedVisitors = (data?.recentVisitors ?? []).filter((v) => {
+    if (visitorFilter === "online") return isOnlineNow(v.lastSeenAt);
+    if (visitorFilter === "installed") return v.appInstalled;
+    return true;
+  });
+
   return (
     <div className="space-y-5">
+      {loadError && (
+        <div className="flex items-center gap-2 rounded-2xl border border-[#E8322E]/30 bg-[#E8322E]/5 px-4 py-3 text-xs font-semibold text-[#B81D1A]">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{loadError}</span>
+        </div>
+      )}
       {/* Live KPI Cards */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-2xl border border-[#DCE8DD] bg-white p-4 shadow-2xs">
@@ -152,7 +171,7 @@ export function LiveMonitorPanel({ token }: LiveMonitorPanelProps) {
 
       {/* Live Visitors Table */}
       <div className="overflow-hidden rounded-3xl border border-[#DCE8DD] bg-white shadow-2xs">
-        <div className="flex items-center justify-between border-b border-[#E4ECE5] px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4ECE5] px-5 py-4">
           <div className="flex items-center gap-2">
             <Globe className="h-5 w-5 text-[#006B38]" />
             <div>
@@ -160,24 +179,47 @@ export function LiveMonitorPanel({ token }: LiveMonitorPanelProps) {
                 Live Visitors, Locations &amp; App Installs
               </h2>
               <p className="text-[11px] text-[#52665A]">
-                Auto-refreshes every 15 seconds · Shows IP address, location &amp; current
-                page
+                Auto-refreshes every 15s · IP address, location &amp; active page
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => void loadLive()}
-            className="flex h-9 items-center gap-1.5 rounded-xl border border-[#DCE8DD] bg-[#F8FAF7] px-3 text-xs font-bold text-[#112218]"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            Refresh
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex rounded-xl border border-[#DCE8DD] bg-[#F8FAF7] p-0.5">
+              {(
+                [
+                  { id: "all", label: "All" },
+                  { id: "online", label: "Online" },
+                  { id: "installed", label: "App Installed" },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setVisitorFilter(f.id)}
+                  className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                    visitorFilter === f.id
+                      ? "bg-[#006B38] text-white"
+                      : "text-[#52665A] hover:text-[#112218]"
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => void loadLive()}
+              className="flex h-8 items-center gap-1.5 rounded-xl border border-[#DCE8DD] bg-[#F8FAF7] px-3 text-xs font-bold text-[#112218]"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+              Refresh
+            </button>
+          </div>
         </div>
 
-        {!data?.recentVisitors.length ? (
+        {displayedVisitors.length === 0 ? (
           <div className="p-8 text-center text-xs text-[#52665A]">
-            No visitor sessions recorded yet.
+            No matching visitor sessions yet.
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -193,7 +235,7 @@ export function LiveMonitorPanel({ token }: LiveMonitorPanelProps) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EFF4EF]">
-                {data.recentVisitors.map((v) => {
+                {displayedVisitors.map((v) => {
                   const online = isOnlineNow(v.lastSeenAt);
                   const locationStr =
                     v.city && v.city !== "Unknown"
