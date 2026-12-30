@@ -25,6 +25,7 @@ import {
 import { useCustomerAuth } from "@/context/CustomerAuthContext";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { CustomerAuthGate } from "@/components/customer/CustomerAuthGate";
+import { Pagination, paginateItems } from "@/components/Pagination";
 import {
   api,
   formatPrice,
@@ -62,6 +63,8 @@ function CustomerAccountInner() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [billing, setBilling] = useState<CustomerBillingSummary | null>(null);
   const [loadingData, setLoadingData] = useState(false);
+  const [ordersPage, setOrdersPage] = useState(1);
+  const [billingPage, setBillingPage] = useState(1);
 
   // Profile form state
   const [name, setName] = useState("");
@@ -322,7 +325,8 @@ function CustomerAccountInner() {
               </Link>
             </div>
           ) : (
-            orders.map((order) => {
+            <>
+              {paginateItems(orders, ordersPage, 5).map((order) => {
               const stepIdx = getStepIndex(order.fulfillmentStatus);
               return (
                 <div
@@ -442,7 +446,14 @@ function CustomerAccountInner() {
                   </div>
                 </div>
               );
-            })
+            })}
+              <Pagination
+                currentPage={ordersPage}
+                totalItems={orders.length}
+                pageSize={5}
+                onPageChange={setOrdersPage}
+              />
+            </>
           )}
         </div>
       )}
@@ -455,7 +466,8 @@ function CustomerAccountInner() {
               No billing records yet.
             </div>
           ) : (
-            orders.map((order) => (
+            <>
+              {paginateItems(orders, billingPage, 6).map((order) => (
               <div
                 key={order._id}
                 className="flex flex-col gap-4 rounded-3xl border border-[#DCE8DD] bg-white p-5 sm:flex-row sm:items-center sm:justify-between"
@@ -500,7 +512,14 @@ function CustomerAccountInner() {
                   </button>
                 </div>
               </div>
-            ))
+            ))}
+              <Pagination
+                currentPage={billingPage}
+                totalItems={orders.length}
+                pageSize={6}
+                onPageChange={setBillingPage}
+              />
+            </>
           )}
         </div>
       )}

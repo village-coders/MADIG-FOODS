@@ -17,6 +17,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { api, formatRelativeTime } from "@/lib/api";
+import { Pagination, paginateItems } from "@/components/Pagination";
 import type { LiveAnalyticsPayload } from "@/types";
 
 interface LiveMonitorPanelProps {
@@ -29,6 +30,8 @@ export function LiveMonitorPanel({ token }: LiveMonitorPanelProps) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [visitorFilter, setVisitorFilter] = useState<"all" | "online" | "installed">("all");
+  const [visitorsPage, setVisitorsPage] = useState(1);
+  const [activityPage, setActivityPage] = useState(1);
 
   // Push broadcast form (defaults to "all" so broadcasts reach both clients & admins)
   const [target, setTarget] = useState<"customers" | "admins" | "all">("all");
@@ -195,7 +198,10 @@ export function LiveMonitorPanel({ token }: LiveMonitorPanelProps) {
                 <button
                   key={f.id}
                   type="button"
-                  onClick={() => setVisitorFilter(f.id)}
+                  onClick={() => {
+                    setVisitorFilter(f.id);
+                    setVisitorsPage(1);
+                  }}
                   className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
                     visitorFilter === f.id
                       ? "bg-[#006B38] text-white"
@@ -235,7 +241,7 @@ export function LiveMonitorPanel({ token }: LiveMonitorPanelProps) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EFF4EF]">
-                {displayedVisitors.map((v) => {
+                {paginateItems(displayedVisitors, visitorsPage, 8).map((v) => {
                   const online = isOnlineNow(v.lastSeenAt);
                   const locationStr =
                     v.city && v.city !== "Unknown"
@@ -289,6 +295,14 @@ export function LiveMonitorPanel({ token }: LiveMonitorPanelProps) {
                 })}
               </tbody>
             </table>
+            <div className="border-t border-[#EFF4EF] p-3">
+              <Pagination
+                currentPage={visitorsPage}
+                totalItems={displayedVisitors.length}
+                pageSize={8}
+                onPageChange={setVisitorsPage}
+              />
+            </div>
           </div>
         )}
       </div>
@@ -394,29 +408,38 @@ export function LiveMonitorPanel({ token }: LiveMonitorPanelProps) {
             </div>
           </div>
 
-          <div className="mt-3 max-h-72 space-y-2 overflow-y-auto pr-1">
+          <div className="mt-3 space-y-2">
             {!data?.recentActivity.length ? (
               <p className="py-6 text-center text-xs text-[#52665A]">
                 No admin actions logged yet.
               </p>
             ) : (
-              data.recentActivity.map((act) => (
-                <div
-                  key={act._id}
-                  className="flex items-start justify-between gap-3 rounded-xl border border-[#EFF4EF] bg-[#F8FAF7] px-3 py-2.5 text-xs"
-                >
-                  <div className="min-w-0">
-                    <p className="flex items-center gap-1.5 font-bold text-[#112218]">
-                      <UserCheck className="h-3.5 w-3.5 shrink-0 text-[#006B38]" />
-                      {act.actorName}
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-[#52665A]">{act.summary}</p>
+              <>
+                {paginateItems(data.recentActivity, activityPage, 6).map((act) => (
+                  <div
+                    key={act._id}
+                    className="flex items-start justify-between gap-3 rounded-xl border border-[#EFF4EF] bg-[#F8FAF7] px-3 py-2.5 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="flex items-center gap-1.5 font-bold text-[#112218]">
+                        <UserCheck className="h-3.5 w-3.5 shrink-0 text-[#006B38]" />
+                        {act.actorName}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#52665A]">{act.summary}</p>
+                    </div>
+                    <span className="shrink-0 text-[10px] text-[#52665A]">
+                      {formatRelativeTime(act.createdAt)}
+                    </span>
                   </div>
-                  <span className="shrink-0 text-[10px] text-[#52665A]">
-                    {formatRelativeTime(act.createdAt)}
-                  </span>
-                </div>
-              ))
+                ))}
+                <Pagination
+                  currentPage={activityPage}
+                  totalItems={data.recentActivity.length}
+                  pageSize={6}
+                  onPageChange={setActivityPage}
+                  className="mt-3"
+                />
+              </>
             )}
           </div>
         </div>

@@ -52,6 +52,7 @@ import { SalesLinkModal } from "@/components/admin/SalesLinkModal";
 import { AddStaffModal } from "@/components/admin/AddStaffModal";
 import { SlideFormModal } from "@/components/admin/SlideFormModal";
 import { LiveMonitorPanel } from "@/components/admin/LiveMonitorPanel";
+import { Pagination, paginateItems } from "@/components/Pagination";
 import type { AdminUser, HeroSlideItem, Order, Product, SalesLink } from "@/types";
 
 type AdminTab = "inventory" | "links" | "orders" | "slides" | "live" | "staff";
@@ -80,10 +81,23 @@ export default function AdminDashboardPage() {
   const [loadingData, setLoadingData] = useState(false);
   const [quickUpdatingId, setQuickUpdatingId] = useState<string | null>(null);
 
-  // Filters
+  // Filters & Pagination
   const [search, setSearch] = useState("");
   const [invFilter, setInvFilter] = useState<InventoryFilter>("all");
   const [orderFilter, setOrderFilter] = useState<OrderFilter>("all");
+  const [invPage, setInvPage] = useState(1);
+  const [linksPage, setLinksPage] = useState(1);
+  const [ordersPage, setOrdersPage] = useState(1);
+  const [slidesPage, setSlidesPage] = useState(1);
+  const [staffPage, setStaffPage] = useState(1);
+
+  useEffect(() => {
+    setInvPage(1);
+  }, [search, invFilter]);
+
+  useEffect(() => {
+    setOrdersPage(1);
+  }, [orderFilter]);
 
   // Modals
   const [productModalOpen, setProductModalOpen] = useState(false);
@@ -688,7 +702,7 @@ export default function AdminDashboardPage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#EFF4EF]">
-                        {filteredProducts.map((product) => (
+                        {paginateItems(filteredProducts, invPage, 8).map((product) => (
                           <tr
                             key={product._id}
                             className="transition hover:bg-[#F8FAF7]/80"
@@ -824,7 +838,7 @@ export default function AdminDashboardPage() {
                   viewMode === "table" ? "md:hidden" : ""
                 }`}
               >
-                {filteredProducts.map((product) => (
+                {paginateItems(filteredProducts, invPage, 8).map((product) => (
                   <div
                     key={product._id}
                     className="flex flex-col gap-3.5 rounded-3xl border border-[#DCE8DD] bg-white p-4 shadow-2xs"
@@ -939,6 +953,13 @@ export default function AdminDashboardPage() {
                   </div>
                 ))}
               </div>
+
+              <Pagination
+                currentPage={invPage}
+                totalItems={filteredProducts.length}
+                pageSize={8}
+                onPageChange={setInvPage}
+              />
             </div>
           )}
 
@@ -956,7 +977,8 @@ export default function AdminDashboardPage() {
                   </p>
                 </div>
               ) : (
-                salesLinks.map((link) => {
+                <>
+                  {paginateItems(salesLinks, linksPage, 6).map((link) => {
                   const prod =
                     typeof link.productId === "object" && link.productId
                       ? link.productId
@@ -1061,7 +1083,14 @@ export default function AdminDashboardPage() {
                       </div>
                     </div>
                   );
-                })
+                })}
+                  <Pagination
+                    currentPage={linksPage}
+                    totalItems={salesLinks.length}
+                    pageSize={6}
+                    onPageChange={setLinksPage}
+                  />
+                </>
               )}
             </div>
           )}
@@ -1096,7 +1125,8 @@ export default function AdminDashboardPage() {
                   </p>
                 </div>
               ) : (
-                filteredOrders.map((order) => (
+                <>
+                  {paginateItems(filteredOrders, ordersPage, 6).map((order) => (
                   <div
                     key={order._id}
                     className="rounded-3xl border border-[#DCE8DD] bg-white p-4 shadow-2xs sm:p-5"
@@ -1211,7 +1241,14 @@ export default function AdminDashboardPage() {
                       </div>
                     )}
                   </div>
-                ))
+                ))}
+                  <Pagination
+                    currentPage={ordersPage}
+                    totalItems={filteredOrders.length}
+                    pageSize={6}
+                    onPageChange={setOrdersPage}
+                  />
+                </>
               )}
             </div>
           )}
@@ -1242,7 +1279,7 @@ export default function AdminDashboardPage() {
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {slides.map((slide) => (
+                {paginateItems(slides, slidesPage, 6).map((slide) => (
                   <div
                     key={slide._id}
                     className="flex flex-col overflow-hidden rounded-3xl border border-[#DCE8DD] bg-white shadow-2xs"
@@ -1304,6 +1341,13 @@ export default function AdminDashboardPage() {
                   </div>
                 ))}
               </div>
+
+              <Pagination
+                currentPage={slidesPage}
+                totalItems={slides.length}
+                pageSize={6}
+                onPageChange={setSlidesPage}
+              />
             </div>
           )}
 
@@ -1334,7 +1378,7 @@ export default function AdminDashboardPage() {
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {staffList.map((member) => (
+                {paginateItems(staffList, staffPage, 9).map((member) => (
                   <div
                     key={member.id}
                     className="flex items-center justify-between gap-3 rounded-2xl border border-[#DCE8DD] bg-white p-4 shadow-2xs"
@@ -1374,6 +1418,13 @@ export default function AdminDashboardPage() {
                   </div>
                 ))}
               </div>
+
+              <Pagination
+                currentPage={staffPage}
+                totalItems={staffList.length}
+                pageSize={9}
+                onPageChange={setStaffPage}
+              />
             </div>
           )}
         </div>

@@ -5,7 +5,10 @@ import { useSearchParams } from "next/navigation";
 import { Search, Package, Sparkles, SlidersHorizontal } from "lucide-react";
 import { api } from "@/lib/api";
 import { ProductCard } from "@/components/ProductCard";
+import { Pagination, paginateItems } from "@/components/Pagination";
 import type { Product } from "@/types";
+
+const SHOP_PAGE_SIZE = 9;
 
 function ShopCatalogInner() {
   const searchParams = useSearchParams();
@@ -25,8 +28,10 @@ function ShopCatalogInner() {
   const [search, setSearch] = useState("");
   const [inStockOnly, setInStockOnly] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
+    setPage(1);
     setLoading(true);
     api
       .getProducts({
@@ -166,11 +171,23 @@ function ShopCatalogInner() {
           </p>
         </div>
       ) : (
-        <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {products.map((product) => (
-            <ProductCard key={product._id} product={product} />
-          ))}
-        </div>
+        <>
+          <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {paginateItems(products, page, SHOP_PAGE_SIZE).map((product) => (
+              <ProductCard key={product._id} product={product} />
+            ))}
+          </div>
+          <Pagination
+            currentPage={page}
+            totalItems={products.length}
+            pageSize={SHOP_PAGE_SIZE}
+            onPageChange={(next) => {
+              setPage(next);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            className="mt-6"
+          />
+        </>
       )}
     </div>
   );
