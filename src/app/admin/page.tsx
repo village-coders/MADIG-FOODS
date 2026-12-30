@@ -260,6 +260,12 @@ export default function AdminDashboardPage() {
     setSlides((prev) => prev.filter((s) => s._id !== slide._id));
   };
 
+  const handleDeleteStaff = async (member: AdminUser) => {
+    if (!confirm(`Remove staff account "${member.name}" (${member.email})?`)) return;
+    await api.deleteStaff(token, member.id);
+    setStaffList((prev) => prev.filter((s) => s.id !== member.id));
+  };
+
   const navItems: Array<{
     id: AdminTab;
     label: string;
@@ -1324,27 +1330,40 @@ export default function AdminDashboardPage() {
                 {staffList.map((member) => (
                   <div
                     key={member.id}
-                    className="flex items-center gap-3 rounded-2xl border border-[#DCE8DD] bg-white p-4 shadow-2xs"
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-[#DCE8DD] bg-white p-4 shadow-2xs"
                   >
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#006B38]/10 text-sm font-extrabold text-[#006B38]">
-                      {getInitials(member.name)}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <p className="truncate text-sm font-bold text-[#112218]">
-                          {member.name}
-                        </p>
-                        <span className="rounded-full bg-[#006B38]/10 px-2 py-0.5 text-[10px] font-bold text-[#006B38] uppercase">
-                          {member.role}
-                        </span>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#006B38]/10 text-sm font-extrabold text-[#006B38]">
+                        {getInitials(member.name)}
                       </div>
-                      <p className="mt-0.5 truncate text-xs text-[#52665A]">
-                        {member.email}
-                      </p>
-                      <p className="mt-1 text-[10px] text-[#52665A]">
-                        Added {formatRelativeTime(member.createdAt)}
-                      </p>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="truncate text-sm font-bold text-[#112218]">
+                            {member.name}
+                          </p>
+                          <span className="rounded-full bg-[#006B38]/10 px-2 py-0.5 text-[10px] font-bold text-[#006B38] uppercase">
+                            {member.role}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 truncate text-xs text-[#52665A]">
+                          {member.email}
+                        </p>
+                        <p className="mt-1 text-[10px] text-[#52665A]">
+                          Added {formatRelativeTime(member.createdAt)}
+                        </p>
+                      </div>
                     </div>
+
+                    {member.id !== user.id && (
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteStaff(member)}
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E8322E]/25 text-[#B81D1A] transition hover:bg-[#E8322E]/5"
+                        title={`Remove ${member.name}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>

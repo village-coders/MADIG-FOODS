@@ -119,6 +119,14 @@ export const api = {
     }>(res);
   },
 
+  async deleteStaff(token: string, id: string) {
+    const res = await fetch(`${API_URL}/auth/staff/${id}`, {
+      method: "DELETE",
+      headers: getAuthHeaders(token),
+    });
+    return handleResponse<{ success: boolean; message: string }>(res);
+  },
+
   async getMe(token: string) {
     const res = await fetch(`${API_URL}/auth/me`, {
       headers: getAuthHeaders(token),
