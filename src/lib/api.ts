@@ -501,17 +501,23 @@ export const api = {
     return handleResponse<{ success: boolean; publicKey: string }>(res);
   },
 
-  async subscribePush(body: {
-    subscription: { endpoint: string; keys: { p256dh: string; auth: string } };
-    audience: "customer" | "admin";
-    customerEmail?: string;
-    customerId?: string;
-    adminUserId?: string;
-    adminName?: string;
-  }) {
+  async subscribePush(
+    body: {
+      subscription: { endpoint: string; keys: { p256dh: string; auth: string } };
+      audience: "customer" | "admin";
+      customerEmail?: string;
+      customerId?: string;
+      adminUserId?: string;
+      adminName?: string;
+    },
+    authToken?: string | null
+  ) {
     const res = await fetch(`${API_URL}/notifications/subscribe`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...getAuthHeaders(authToken),
+      },
       body: JSON.stringify(body),
     });
     return handleResponse<{ success: boolean; message: string }>(res);

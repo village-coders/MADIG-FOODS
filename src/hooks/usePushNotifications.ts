@@ -75,20 +75,28 @@ export function usePushNotifications(options: UsePushOptions) {
         throw new Error("Could not read browser push subscription keys.");
       }
 
-      await api.subscribePush({
-        subscription: {
-          endpoint: json.endpoint,
-          keys: {
-            p256dh: json.keys.p256dh,
-            auth: json.keys.auth,
+      const adminToken =
+        options.audience === "admin"
+          ? localStorage.getItem("madig_foods_admin_token")
+          : null;
+
+      await api.subscribePush(
+        {
+          subscription: {
+            endpoint: json.endpoint,
+            keys: {
+              p256dh: json.keys.p256dh,
+              auth: json.keys.auth,
+            },
           },
+          audience: options.audience,
+          customerEmail: options.customerEmail,
+          customerId: options.customerId,
+          adminUserId: options.adminUserId,
+          adminName: options.adminName,
         },
-        audience: options.audience,
-        customerEmail: options.customerEmail,
-        customerId: options.customerId,
-        adminUserId: options.adminUserId,
-        adminName: options.adminName,
-      });
+        adminToken
+      );
 
       setSubscribed(true);
     } catch (err) {
